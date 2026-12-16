@@ -428,7 +428,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 <div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><form class="dl" id="lgForm"><h3 id="lgT">Masuk sebagai manajer</h3><p class="muted" style="margin:0">Staf tidak perlu masuk untuk melihat jadwal.</p><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required><p id="lgErr" style="color:#e5484d;margin:8px 0 0"></p><div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -781,7 +781,7 @@ $('#poDate').value=ymd(addDays(new Date(),1));
 applyRole();renderCfg();renderSched();renderLines();shEdit=shifts.map(s=>({...s}));renderShiftForm();
 
 /* ---------- Supabase adapter (same API as the Claude version) ---------- */
-const SB_URL='__SB_URL__',SB_KEY='__SB_KEY__';
+const SB_URL='https://extiwwsohgzazujyohmb.supabase.co',SB_KEY='sb_publishable_ygAVmbMRkb7r5C_NGBFV-g_Pzfq0YOW';
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const deepMerge=(a,b)=>{const o={...(isObj(a)?a:{})};for(const k in b)o[k]=isObj(b[k])&&isObj(o[k])?deepMerge(o[k],b[k]):b[k];return o};
 function makeDb(SB){
