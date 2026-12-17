@@ -618,16 +618,23 @@ $('#clearWeek').onclick=async()=>{
 };
 function waText(){
   const en=(d,o)=>d.toLocaleDateString('en-GB',o);const end=addDays(week,6);
-  const L=[`JADWAL ${String(cfg.name||'restoran').split(' ')[0].toUpperCase()}`,`${en(week,{day:'numeric',month:'long'})} – ${en(end,{day:'numeric',month:'long',year:'numeric'})}`];
-  DAYS.forEach((_,i)=>{const dt=addDays(week,i);L.push(en(dt,{weekday:'long',day:'numeric',month:'long'}));
-    baseShifts().forEach(p=>{
-      if(isClosed(i,p.id)){L.push(`- ${p.name}: Close`);return}
-      const who=staff.filter(st=>worksPart(st.id,i,p.id));if(!who.length)return;
-      const groups=new Map();who.forEach(st=>{const t=startOf(st.id,i,p);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(st.name+(listOf(i,p.id)===st.id?' (L)':''))});
-      const keys=[...groups.keys()].sort((a,b)=>(a===p.start?-1:b===p.start?1:mins(a)-mins(b)));
-      keys.forEach((t,k)=>L.push(k===0?(t===p.start?`- ${p.name}: `:`- ${p.name}, ${jam(t)}: `)+groups.get(t).join(', '):`- ${jam(t)}: `+groups.get(t).join(', ')));
-    });
+  const sh=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return 'Jam '+((h%12)||12)+(m?'.'+pad(m):'')};
+  const IC={siang:'\u2600\uFE0F',malam:'\u{1F319}'};
+  const L=[`*JADWAL ${String(cfg.name||'restoran').split(' ')[0].toUpperCase()}*`,`_${en(week,{day:'numeric',month:'short'})} \u2013 ${en(end,{day:'numeric',month:'short'})}_`];
+  DAYS.forEach((d,i)=>{const dt=addDays(week,i);L.push('',`*${d.toUpperCase()} ${dt.getDate()}*`);
+    const dbl=[],used=new Set();
+    staff.forEach(st=>{const s=shiftById(daysOf(st.id)[i]);if(s&&s.parts){used.add(st.id);
+      const ex=partsOf(s).filter(p=>startOf(st.id,i,p)!==p.start).map(p=>`${p.name} ${sh(startOf(st.id,i,p))}`);
+      dbl.push(st.name+(ex.length?` (${ex.join(', ')})`:''))}});
+    baseShifts().forEach(p=>{const ic=IC[p.id]||'\u2022';
+      if(isClosed(i,p.id)){L.push(`${ic} ${p.name}: Close`);return}
+      const who=staff.filter(st=>!used.has(st.id)&&worksPart(st.id,i,p.id)).map(st=>{const t=startOf(st.id,i,p);return st.name+(t!==p.start?` (${sh(t)})`:'')});
+      L.push(`${ic} ${p.name} (${p.start}): ${who.length?who.join(', '):'\u2013'}`)});
+    if(dbl.length)L.push(`\u{1F501} Double: ${dbl.join(', ')}`);
+    const off=staff.filter(st=>!shiftById(daysOf(st.id)[i])).map(st=>st.name);
+    if(off.length)L.push(`\u{1F3D6} Off: ${off.join(', ')}`);
   });
+  L.push('','Lihat jadwal: https://kayumanis-web.vercel.app');
   return L.join('\n');
 }
 $('#copyText').onclick=async()=>{
