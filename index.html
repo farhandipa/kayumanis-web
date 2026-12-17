@@ -297,7 +297,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
     <a href="#jadwal" data-v="jadwal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Jadwal shift</a>
     <a href="#pesanan" data-v="pesanan" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Order barang</a>
     <a href="#supplier" data-v="supplier" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Supplier</a>
-    <a href="#pengaturan" data-v="pengaturan" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan</a>
+    <a href="#pengaturan" data-v="pengaturan" class="mgr schedOnly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan</a>
     <button type="button" id="showGuide" class="navhelp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5"/></svg>Cara pakai</button>
   </nav>
 </div></header>
@@ -307,7 +307,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 
   <!-- ===== JADWAL ===== -->
   <section id="v-jadwal" class="view">
-<div class="guide mgrOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Bagi List (L)</b><span>Tekan <em>Acak List (L)</em>. Satu orang di tiap shift dipilih acak.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
+<div class="guide mgrOnly schedOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Bagi List (L)</b><span>Tekan <em>Acak List (L)</em>. Satu orang di tiap shift dipilih acak.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
     <div class="today-box" id="todayBox" hidden></div>
     <div class="bar-top">
       <h2 id="weekTitle">Minggu ini</h2>
@@ -317,7 +317,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
         <button class="ghost sm" id="wNext" aria-label="Minggu berikutnya">Berikutnya ›</button>
       </div>
     </div>
-    <div class="toolbar mgrOnly">
+    <div class="toolbar mgrOnly schedOnly">
       <button class="red" id="copyText">Kirim ke grup WhatsApp</button>
       <button class="ghost" id="randL">Acak List (L)</button>
       <button class="ghost" id="copyPrev">Salin dari minggu lalu</button>
@@ -328,7 +328,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
     <div class="panel" id="waBox" hidden style="margin-top:12px"><h3>Teks untuk WhatsApp</h3><pre class="msg" id="waPrev"></pre></div>
     <p class="muted">Klik kotak untuk memilih shift, jam mulai khusus, dan List (L). Klik nama hari untuk menandai shift tutup. Angka jam merah berarti lebih dari <span id="maxH">48</span> jam per minggu.</p>
 
-    <div class="grid2 mgrOnly">
+    <div class="grid2 mgrOnly schedOnly">
       <form class="panel" id="stForm">
         <h3 id="stTitle">Tambah staf</h3>
         <input type="hidden" id="stId">
@@ -451,19 +451,19 @@ const status=t=>{const el=$('#status');el.textContent=t||'';el.hidden=!t};
 const hours=s=>{if(!s)return 0;if(+s.hours>0)return +s.hours;const m=t=>{const [h,mi]=(t||'0:0').split(':').map(Number);return h*60+(mi||0)};let d=m(s.end)-m(s.start);if(d<=0)d+=1440;return d/60};
 const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('0'))n='62'+n.slice(1);return n};
 
-let db=null,canMgr=false;
+let db=null,canMgr=false,canSched=false;
 let staff=[],shifts=DEF_SHIFTS,cfg={name:'Restoran',maxH:48},sched={},suppliers=[],pos=[];
 let week=monday(new Date()),unsubSched=null,poFilter='aktif',selPo=null;
 
 /* ---------- routing ---------- */
 function route(){
   let v=(location.hash||'#jadwal').slice(1);
-  if(!$('#v-'+v)||(v!=='jadwal'&&!canMgr))v='jadwal';
+  if(!$('#v-'+v)||(v!=='jadwal'&&!canMgr)||(v==='pengaturan'&&!canSched))v='jadwal';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 }
 addEventListener('hashchange',route);
-function applyRole(){$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);route()}
+function applyRole(){$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
 
 /* ---------- writes: one at a time per doc ---------- */
 const q={};
@@ -504,13 +504,13 @@ function renderSched(){
   $('#legend').innerHTML=shifts.map(s=>`<span><i style="background:${colorOf(s.id)}"></i>${esc(s.name)} ${s.parts?'('+partsOf(s).map(p=>esc(p.name)).join(' + ')+')':esc(s.start)+'–'+esc(s.end)}</span>`).join('')+'<span><i style="background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:1px solid #7fdcc3"></i>Day off</span><span><b>L</b>&nbsp;= List</span>';
   const head=`<thead><tr><th>Staf</th>${DAYS.map((d,i)=>{const dt=addDays(week,i);const cl=baseShifts().filter(p=>isClosed(i,p.id));
     const inner=`${d}<br>${dt.getDate()}${cl.length?`<br><span class="closed">${cl.map(p=>esc(p.name)).join(', ')} tutup</span>`:''}`;
-    return `<th class="${ymd(dt)===todayS?'today':''}">${canMgr?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
-  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canMgr?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();return}
+    return `<th class="${ymd(dt)===todayS?'today':''}">${canSched?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
+  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();return}
   const body=staff.map(st=>{const d=daysOf(st.id);const h=weekHours(st.id);
-    return `<tr><td class="who">${canMgr?`<button data-st="${esc(st.id)}"><b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span></button>`:`<b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span>`}</td>
+    return `<tr><td class="who">${canSched?`<button data-st="${esc(st.id)}"><b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span></button>`:`<b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span>`}</td>
     ${d.map((x,i)=>{const s=shiftById(x);const bg=s?`background:${colorOf(x)};color:${inkOf(x)}`:'';const l=cellLabel(st.id,i);
       const inner=`<span class="ct">${esc(l.t)}</span>${l.sub?`<span class="bds">${l.sub}</span>`:''}`;
-      return `<td>${canMgr?`<button class="cell" style="${bg}" data-cell="${esc(st.id)}" data-d="${i}" aria-label="${esc(st.name)} ${DAYSL[i]}">${inner}</button>`:`<div class="cell" style="${bg}">${inner}</div>`}</td>`}).join('')}
+      return `<td>${canSched?`<button class="cell" style="${bg}" data-cell="${esc(st.id)}" data-d="${i}" aria-label="${esc(st.name)} ${DAYSL[i]}">${inner}</button>`:`<div class="cell" style="${bg}">${inner}</div>`}</td>`}).join('')}
     <td class="hrs ${h>(cfg.maxH||48)?'over':''}">${h}</td></tr>`}).join('');
   const cov=`<tr class="cov"><td class="muted">Jumlah orang</td>${DAYS.map((_,i)=>`<td>${baseShifts().map(p=>isClosed(i,p.id)?`${esc(p.name)}: tutup`:`${esc(p.name)}: ${staff.filter(st=>worksPart(st.id,i,p.id)).length}`).join('<br>')}</td>`).join('')}<td></td></tr>`;
   $('#sched').innerHTML=head+'<tbody>'+body+cov+'</tbody>';
@@ -767,7 +767,7 @@ $('#shForm').onsubmit=e=>{e.preventDefault();const list=shEdit.filter(s=>s.name.
   write('config/shifts',()=>db.doc('config/shifts').set({list})).then(()=>toast('Jenis shift disimpan.')).catch(()=>{})};
 $('#cfgForm').onsubmit=e=>{e.preventDefault();const d={name:$('#cName').value.trim()||'Restoran',maxH:Math.max(1,Math.min(100,+$('#cMax').value||48))};
   write('config/info',()=>db.doc('config/info').set(d)).then(()=>toast('Pengaturan disimpan.')).catch(()=>{})};
-function renderCfg(){const nm=String(cfg.name||'Restoran').trim(),sp=nm.indexOf(' ');$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=(sp>0?nm.slice(sp+1):'Restaurant')+' · Manager';document.title=nm+' · Manajer';if(!$('#cfgForm').contains(document.activeElement)){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
+function renderCfg(){const nm=String(cfg.name||'Restoran').trim(),sp=nm.indexOf(' ');$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=(sp>0?nm.slice(sp+1):'Restaurant')+' · '+($('#rsub').dataset.role||'Manager');document.title=nm+' · Manajer';if(!$('#cfgForm').contains(document.activeElement)){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
 
 
 /* ---------- guides ---------- */
@@ -829,6 +829,8 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   if(!SBC){status('Website belum terhubung ke database.');return}
   const {data:{session}}=await SBC.auth.getSession();
   canMgr=!!session;$('#authBtn').textContent=canMgr?'Keluar':'Masuk manajer';
+  if(canMgr){try{const r=await SBC.rpc('is_admin');canSched=r.error?true:!!r.data}catch(e){canSched=true}
+    $('#rsub').dataset.role=canSched?'Manager':'Order & supplier';renderCfg()}
   applyRole();renderSched();
   db=makeDb(SBC);
   const need=new Set(['staff','cfg']);if(canMgr){need.add('sup');need.add('po')}
