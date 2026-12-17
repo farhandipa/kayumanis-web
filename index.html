@@ -307,7 +307,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 
   <!-- ===== JADWAL ===== -->
   <section id="v-jadwal" class="view">
-<div class="guide mgrOnly schedOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Bagi List (L)</b><span>Tekan <em>Acak List (L)</em>. Satu orang di tiap shift dipilih acak.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
+<div class="guide mgrOnly schedOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
     <div class="today-box" id="todayBox" hidden></div>
     <div class="bar-top">
       <h2 id="weekTitle">Minggu ini</h2>
@@ -319,14 +319,13 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
     </div>
     <div class="toolbar mgrOnly schedOnly">
       <button class="red" id="copyText">Kirim ke grup WhatsApp</button>
-      <button class="ghost" id="randL">Acak List (L)</button>
       <button class="ghost" id="copyPrev">Salin dari minggu lalu</button>
-      <details class="more"><summary>Lainnya</summary><div><button class="ghost sm" id="randLAll">Acak ulang semua List</button><button class="ghost sm" id="clearWeek">Kosongkan minggu ini</button></div></details>
+      <details class="more"><summary>Lainnya</summary><div><button class="ghost sm" id="clearWeek">Kosongkan minggu ini</button></div></details>
     </div>
     <div class="legend" id="legend"></div>
     <div class="scroll"><table class="sched" id="sched"></table></div>
     <div class="panel" id="waBox" hidden style="margin-top:12px"><h3>Teks untuk WhatsApp</h3><pre class="msg" id="waPrev"></pre></div>
-    <p class="muted">Klik kotak untuk memilih shift, jam mulai khusus, dan List (L). Klik nama hari untuk menandai shift tutup. Angka jam merah berarti lebih dari <span id="maxH">48</span> jam per minggu.</p>
+    <p class="muted">Klik kotak untuk memilih shift dan jam mulai khusus. Klik nama hari untuk menandai shift tutup. Angka jam merah berarti lebih dari <span id="maxH">48</span> jam per minggu.</p>
 
     <div class="grid2 mgrOnly schedOnly">
       <form class="panel" id="stForm">
@@ -487,7 +486,7 @@ function startOf(stId,i,p){const v=(detOf(stId,i).st||{})[p.id];return v||p.star
 function cellHours(stId,i){const s=shiftById(daysOf(stId)[i]);if(!s)return 0;if(!s.parts&&+s.hours>0)return +s.hours;return partsOf(s).reduce((a,p)=>a+span(startOf(stId,i,p),p.end),0)}
 const weekHours=stId=>Math.round(DAYS.reduce((a,_,i)=>a+cellHours(stId,i),0)*100)/100;
 const isClosed=(i,pid)=>((weekDoc.closed||{})[i]||[]).includes(pid);
-const listOf=(i,pid)=>(weekDoc.list||{})[i+'-'+pid]||'';
+const listOf=()=>'';
 const worksPart=(stId,i,pid)=>partsOf(shiftById(daysOf(stId)[i])).some(p=>p.id===pid);
 function cellLabel(stId,i){
   const s=shiftById(daysOf(stId)[i]);if(!s)return {t:'Day off',sub:''};
@@ -501,7 +500,7 @@ function renderSched(){
   const end=addDays(week,6),todayS=ymd(new Date());
   $('#weekTitle').textContent=(wk()===ymd(monday(new Date()))?'Minggu ini · ':'')+fmtD(week)+' – '+fmtD(end)+' '+end.getFullYear();
   $('#maxH').textContent=cfg.maxH||48;
-  $('#legend').innerHTML=shifts.map(s=>`<span><i style="background:${colorOf(s.id)}"></i>${esc(s.name)} ${s.parts?'('+partsOf(s).map(p=>esc(p.name)).join(' + ')+')':esc(s.start)+'–'+esc(s.end)}</span>`).join('')+'<span><i style="background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:1px solid #7fdcc3"></i>Day off</span><span><b>L</b>&nbsp;= List</span>';
+  $('#legend').innerHTML=shifts.map(s=>`<span><i style="background:${colorOf(s.id)}"></i>${esc(s.name)} ${s.parts?'('+partsOf(s).map(p=>esc(p.name)).join(' + ')+')':esc(s.start)+'–'+esc(s.end)}</span>`).join('')+'<span><i style="background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:1px solid #7fdcc3"></i>Day off</span>';
   const head=`<thead><tr><th>Staf</th>${DAYS.map((d,i)=>{const dt=addDays(week,i);const cl=baseShifts().filter(p=>isClosed(i,p.id));
     const inner=`${d}<br>${dt.getDate()}${cl.length?`<br><span class="closed">${cl.map(p=>esc(p.name)).join(', ')} tutup</span>`:''}`;
     return `<th class="${ymd(dt)===todayS?'today':''}">${canSched?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
@@ -535,8 +534,7 @@ function renderSum(){
   $('#weekSum').innerHTML=staff.length?`<p style="margin:0 0 8px"><strong>${all}</strong> jam kerja total untuk ${staff.length} staf.</p>
    ${tot.map(t=>`<div class="hb"><span>${esc(t.st.name)}</span><i style="width:${t.h/mx*100}%;${t.h>(cfg.maxH||48)?'':'background:var(--ink)'}"></i><span>${t.h} jam · ${t.n} hari</span></div>`).join('')}
    ${over.length?`<p class="muted" style="color:var(--red)">Lebih dari batas: ${over.map(t=>esc(t.st.name)).join(', ')}.</p>`:''}
-   ${empty.length?`<p class="muted">Shift tanpa staf: ${empty.slice(0,12).map(esc).join(', ')}${empty.length>12?' dan '+(empty.length-12)+' lainnya':''}.</p>`:'<p class="muted">Semua shift terisi.</p>'}
-   ${noL.length?`<p class="muted">Belum ada List (L): ${noL.slice(0,10).map(esc).join(', ')}${noL.length>10?' dan lainnya':''}.</p>`:''}`:'<p class="muted">Belum ada staf.</p>';
+   ${empty.length?`<p class="muted">Shift tanpa staf: ${empty.slice(0,12).map(esc).join(', ')}${empty.length>12?' dan '+(empty.length-12)+' lainnya':''}.</p>`:'<p class="muted">Semua shift terisi.</p>'}`:'<p class="muted">Belum ada staf.</p>';
 }
 let unsubWeek=null;
 function subSched(){
@@ -562,16 +560,14 @@ function drawCell(){
   const c=dCtx;const s=shiftById(c.shift);
   $('#dlgBody').innerHTML=`<div class="chips">${[{id:'',name:'Day off'},...shifts].map(x=>`<button type="button" data-pick="${esc(x.id)}" class="${(c.shift||'')===x.id?'on':''}">${esc(x.name)}</button>`).join('')}</div>
    ${partsOf(s).map(p=>`<div class="prow"><strong>${esc(p.name)}</strong><span class="muted">biasa ${esc(p.start)}–${esc(p.end)}</span>
-     <label for="pst-${esc(p.id)}">Jam mulai</label><input type="time" id="pst-${esc(p.id)}" data-pst="${esc(p.id)}" value="${esc(c.st0[p.id]||p.start)}">
-     <label class="ck"><input type="checkbox" data-pl="${esc(p.id)}" ${c.L[p.id]?'checked':''}> Dapat List (L) ${esc(p.name.toLowerCase())}</label></div>`).join('')}`;
+     <label for="pst-${esc(p.id)}">Jam mulai</label><input type="time" id="pst-${esc(p.id)}" data-pst="${esc(p.id)}" value="${esc(c.st0[p.id]||p.start)}"></div>`).join('')}`;
 }
 $('#dlgBody').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b&&dCtx&&dCtx.type==='cell'){dCtx.shift=b.dataset.pick;drawCell()}});
 $('#dlgBody').addEventListener('input',e=>{const t=e.target;if(!dCtx)return;if(t.dataset.pst)dCtx.st0[t.dataset.pst]=t.value;if(t.dataset.pl){dCtx.L[t.dataset.pl]=t.checked;if(t.checked)$$('#dlgBody [data-pl]').forEach(c=>{if(c!==t){c.checked=false;dCtx.L[c.dataset.pl]=false}})}if(t.dataset.cl!=null)dCtx.cl[t.dataset.cl]=t.checked});
 function openDay(i){
   dCtx={type:'day',i,cl:Object.fromEntries(baseShifts().map(p=>[p.id,isClosed(i,p.id)]))};
   $('#dlgTitle').textContent=DAYSL[i]+', '+fmtD(addDays(week,i));
-  $('#dlgBody').innerHTML=`<p class="muted" style="margin:0">Tandai shift yang tutup di hari ini.</p>${baseShifts().map(p=>`<label class="ck"><input type="checkbox" data-cl="${esc(p.id)}" ${dCtx.cl[p.id]?'checked':''}> ${esc(p.name)} tutup (Close)</label>`).join('')}
-   <p class="muted">List (L) hari ini: ${baseShifts().map(p=>{const n=staff.find(x=>x.id===listOf(i,p.id));return esc(p.name)+': '+(n?esc(n.name):'–')}).join(' · ')}</p>`;
+  $('#dlgBody').innerHTML=`<p class="muted" style="margin:0">Tandai shift yang tutup di hari ini.</p>${baseShifts().map(p=>`<label class="ck"><input type="checkbox" data-cl="${esc(p.id)}" ${dCtx.cl[p.id]?'checked':''}> ${esc(p.name)} tutup (Close)</label>`).join('')}`;
   dlg.hidden=false;
 }
 $('#dlgSave').onclick=async()=>{const c=dCtx;if(!c)return;closeDlg();
@@ -602,8 +598,8 @@ function assignL(keep){
       const pick=pool[Math.floor(Math.random()*pool.length)].id;list[k]=pick;used.add(pick);n++})});
   return {list,n};
 }
-$('#randL').onclick=()=>{const r=assignL(true);weekDoc.list=r.list;renderSched();saveWeek().then(()=>toast(r.n?`List (L) dibagikan acak ke ${r.n} shift.`:'Semua shift sudah punya List (L).')).catch(()=>{})};
-$('#randLAll').onclick=()=>{const r=assignL(false);weekDoc.list=r.list;renderSched();saveWeek().then(()=>toast(`List (L) diacak ulang untuk ${r.n} shift.`)).catch(()=>{})};
+if($('#randL'))$('#randL').onclick=()=>{const r=assignL(true);weekDoc.list=r.list;renderSched();saveWeek().then(()=>toast(r.n?`List (L) dibagikan acak ke ${r.n} shift.`:'Semua shift sudah punya List (L).')).catch(()=>{})};
+if($('#randLAll'))$('#randLAll').onclick=()=>{const r=assignL(false);weekDoc.list=r.list;renderSched();saveWeek().then(()=>toast(`List (L) diacak ulang untuk ${r.n} shift.`)).catch(()=>{})};
 $('#wPrev').onclick=()=>{week=addDays(week,-7);subSched()};
 $('#wNext').onclick=()=>{week=addDays(week,7);subSched()};
 $('#wNow').onclick=()=>{week=monday(new Date());subSched()};
@@ -612,7 +608,7 @@ $('#copyPrev').onclick=async()=>{
   try{const s=await db.collection('sched').where('week','==',prev).get();
     if(s.empty){toast('Minggu lalu belum ada jadwal.');return}
     for(const d of s.docs){const x=d.data();if(!staff.some(st=>st.id===x.staff))continue;const body={week:wk(),staff:x.staff,days:[...(x.days||[])],det:Array.isArray(x.det)?x.det.map(v=>v&&typeof v==='object'?{...v}:{}):[]};await write('sched/'+wk()+'_'+x.staff,()=>db.doc('sched/'+wk()+'_'+x.staff).set(body))}
-    toast('Jadwal minggu lalu disalin. Tekan "Acak List (L)" untuk membagi List.')}catch(e){}
+    toast('Jadwal minggu lalu disalin.')}catch(e){}
 };
 let clearArm=0;
 $('#clearWeek').onclick=async()=>{
