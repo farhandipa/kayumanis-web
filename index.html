@@ -545,7 +545,7 @@ function subSched(){
   unsubSched=db.collection('sched').where('week','==',wk()).onSnapshot(s=>{sched={};s.docs.forEach(d=>{const x=d.data();sched[x.staff]=x});renderSched()},()=>status('Jadwal tidak bisa dimuat.'));
   unsubWeek=db.doc('weeks/'+wk()).onSnapshot(s=>{const x=s.exists?s.data():{};weekDoc={closed:x.closed||{},list:x.list||{}};renderSched()},()=>{});
 }
-const saveWeek=()=>{const w=wk(),d={closed:weekDoc.closed,list:weekDoc.list};return write('weeks/'+w,()=>db.doc('weeks/'+w).set(d))};
+const saveWeek=()=>{const w=wk(),d={closed:{...weekDoc.closed},list:{...weekDoc.list}};return write('weeks/'+w,()=>db.doc('weeks/'+w).set(d))};
 function saveCell(st){const days=daysOf(st),det=DAYS.map((_,i)=>detOf(st,i));sched[st]={week:wk(),staff:st,days,det};renderSched();
   return write('sched/'+wk()+'_'+st,()=>db.doc('sched/'+wk()+'_'+st).set({week:wk(),staff:st,days,det}))}
 /* dialog */
@@ -584,7 +584,7 @@ $('#dlgSave').onclick=async()=>{const c=dCtx;if(!c)return;closeDlg();
   baseShifts().forEach(p=>{const k=i+'-'+p.id,on=!!c.L[p.id]&&partsOf(s).some(q=>q.id===p.id);if(on&&list[k]!==st){list[k]=st;lc=true}else if(!on&&list[k]===st){delete list[k];lc=true}});
   if(lc)weekDoc.list=list;
   renderSched();
-  try{await write('sched/'+wk()+'_'+st,()=>db.doc('sched/'+wk()+'_'+st).set({week:wk(),staff:st,days,det}));if(lc)await saveWeek()}catch(e){}
+  try{const wp=lc?saveWeek():null;await write('sched/'+wk()+'_'+st,()=>db.doc('sched/'+wk()+'_'+st).set({week:wk(),staff:st,days,det}));if(wp)await wp}catch(e){}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.closest('#sched'))return;
   if(b.dataset.cell)openCell(b.dataset.cell,+b.dataset.d);
