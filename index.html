@@ -626,11 +626,11 @@ function waText(){
   DAYS.forEach((d,i)=>{const dt=addDays(week,i);L.push('',`*${d.toUpperCase()} ${dt.getDate()}*`);
     baseShifts().forEach(p=>{const ic=IC[p.id]||'\u2022';
       if(isClosed(i,p.id)){L.push(`${ic} ${p.name}: Close`);return}
-      const who=staff.filter(st=>worksPart(st.id,i,p.id)).map(st=>{const s=shiftById(daysOf(st.id)[i]);const dbl=!!(s&&s.parts);if(dbl)anyD=true;const t=startOf(st.id,i,p);return st.name+(dbl?'*':'')+(t!==p.start?` (${sh(t)})`:'')});
+      const who=staff.filter(st=>worksPart(st.id,i,p.id)).map(st=>{const s=shiftById(daysOf(st.id)[i]);const dbl=!!(s&&s.parts);if(dbl)anyD=true;const t=startOf(st.id,i,p);return st.name+(t!==p.start?` (${sh(t)})`:'')});
       L.push(`${ic} ${p.name}: ${who.length?who.join(', '):'\u2013'}`)});
     const off=staff.filter(st=>!shiftById(daysOf(st.id)[i])).map(st=>st.name);
   });
-  L.push('');if(anyD)L.push('_* = Double_');
+  L.push('');
   L.push('https://kayumanis-web.vercel.app');
   return L.join('\n');
 }
