@@ -285,6 +285,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 .q2 button{width:44px;min-height:44px;padding:0;font-size:22px;background:var(--red)!important;color:#fff!important;border-radius:12px!important}
 .q2 button:first-child{background:#fff!important;color:var(--red)!important;border:1.5px solid var(--red)!important}
 .q2 span{min-width:32px;text-align:center;font-weight:800;font-size:18px}
+#shotArea.shooting{background:#f3f6f4;padding:20px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -309,9 +310,10 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
   <section id="v-jadwal" class="view">
 <div class="guide mgrOnly schedOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
     <div class="today-box" id="todayBox" hidden></div>
+    <div id="shotArea">
     <div class="bar-top">
       <h2 id="weekTitle">Minggu ini</h2>
-      <div class="row">
+      <div class="row" data-html2canvas-ignore>
         <button class="ghost sm" id="wPrev" aria-label="Minggu sebelumnya">‹ Sebelumnya</button>
         <button class="ghost sm" id="wNow">Minggu ini</button>
         <button class="ghost sm" id="wNext" aria-label="Minggu berikutnya">Berikutnya ›</button>
@@ -323,8 +325,10 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
         <h3>Ringkasan minggu ini</h3>
         <div id="weekSum"></div>
     </div>
+    </div>
     <div class="toolbar mgrOnly schedOnly" style="margin-top:14px">
       <button class="red" id="copyText">Kirim ke grup WhatsApp</button>
+      <button class="ghost" id="saveImg">Simpan gambar</button>
       <button class="ghost" id="copyPrev">Salin dari minggu lalu</button>
       <details class="more"><summary>Lainnya</summary><div><button class="ghost sm" id="clearWeek">Kosongkan minggu ini</button></div></details>
     </div>
@@ -634,6 +638,25 @@ function waText(){
   L.push('https://kayumanis-web.vercel.app');
   return L.join('\n');
 }
+function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+$('#saveImg').onclick=async()=>{
+  const btn=$('#saveImg'),area=$('#shotArea');btn.disabled=true;btn.textContent='Membuat gambar…';
+  try{
+    await loadH2C();
+    area.querySelectorAll('.cell[style=""]').forEach(x=>x.dataset.off='1');
+    const tw=$('#sched').scrollWidth,W=Math.max(1100,tw+80);
+    const cv=await html2canvas(area,{scale:2,backgroundColor:'#f3f6f4',windowWidth:W,
+      onclone:d=>{const a=d.getElementById('shotArea');a.classList.add('shooting');a.style.width=(tw+40)+'px';d.querySelectorAll('#shotArea .scroll').forEach(x=>x.style.overflow='visible');d.querySelectorAll('[data-off]').forEach(x=>x.setAttribute('style','background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:0;box-shadow:0 2px 8px #0f9b7a1f;color:#0b7a60;font-weight:700'))}});
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const name='Jadwal Kayumanis '+wk()+'.png',file=new File([blob],name,{type:'image/png'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:name});toast('Gambar siap disimpan.');return}catch(e){if(e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    toast('Gambar jadwal tersimpan.');
+  }catch(e){console.error(e);toast('Gagal membuat gambar. Coba lagi.')}
+  finally{btn.disabled=false;btn.textContent='Simpan gambar'}
+};
 $('#copyText').onclick=async()=>{
   const t=waText();$('#waPrev').textContent=t;$('#waBox').hidden=false;
   try{await navigator.clipboard.writeText(t);toast('Jadwal disalin. Tempel di grup WhatsApp.')}catch(e){toast('Salin manual dari kotak di bawah tabel.')}
