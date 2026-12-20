@@ -286,6 +286,37 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 .q2 button:first-child{background:#fff!important;color:var(--red)!important;border:1.5px solid var(--red)!important}
 .q2 span{min-width:32px;text-align:center;font-weight:800;font-size:18px}
 #shotArea.shooting{background:#f3f6f4;padding:20px}
+/* order page: bigger, click-and-go (2026-12-20) */
+.supcards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+@media(min-width:900px){.supcards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.sc{min-height:80px!important;padding:12px 14px!important;justify-content:center!important}
+.sc b{font-size:17px!important}.sc span{font-size:13.5px!important}
+#catQ{min-height:54px;font-size:17px;margin-bottom:4px}
+.crows{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;gap:10px!important}
+.crow{min-height:78px!important;padding:8px 8px 8px 6px!important;border-radius:16px!important}
+.crow .cn{min-height:62px!important}
+.crow .cn b{font-size:18px!important}.crow .cn small{font-size:14px!important}
+.crow .add{width:62px!important;min-height:62px!important;font-size:30px!important;border-radius:14px!important}
+.q2{gap:6px!important}
+.q2 button{width:56px!important;min-height:56px!important;font-size:28px!important;border-radius:14px!important}
+.q2 span{min-width:40px!important;font-size:22px!important}
+#poLines .ln{background:var(--surf);border:1.5px solid var(--line);border-radius:14px;padding:8px;margin-top:8px}
+#poLines .ln input{min-height:52px;font-size:17px}
+#poLines .qty{grid-template-columns:52px minmax(0,1fr) 52px!important}
+#poLines .qty button{min-height:52px!important;font-size:24px!important}
+#poLines .ln [data-rm]{min-height:52px;min-width:44px;font-size:20px}
+#poAdd{min-height:48px;font-size:15px}
+.dchips{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:8px}
+.dchips button{min-height:56px;font-size:17px;font-weight:700;background:var(--surf)!important;color:var(--ink)!important;border:1.5px solid var(--line)!important;box-shadow:none!important}
+.dchips button.on{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+.dchips input{min-height:56px;font-size:16px;margin:0}
+.pofoot{position:sticky;bottom:0;z-index:4;background:var(--surf);margin:14px -4px 0;padding:12px 4px 6px;border-top:1px solid var(--line)}
+.pofoot .total{margin:0 0 10px!important;font-size:18px!important}
+.pofoot .row{display:flex;flex-wrap:wrap;gap:8px}
+.pofoot .row button{flex:1;min-height:52px;font-size:16px}
+.pofoot .row button[data-st="1"]{flex:1 1 100%;min-height:60px;font-size:19px}
+@media(max-width:820px){.pofoot{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.crows{grid-template-columns:1fr!important}}
+@media(max-width:560px){#poLines .ln{grid-template-columns:minmax(0,1fr) 76px 46px!important}#poLines .qty{grid-template-columns:46px minmax(0,1fr) 46px!important}#poLines .qty input{padding:4px 2px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -365,10 +396,13 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
           <div class="lines" id="poLines"></div>
           <button type="button" class="ghost sm" id="poAdd" style="margin-top:8px">+ Barang yang tidak ada di daftar</button>
           <div class="step"><span class="sn">3</span><h4>Tanggal kirim &amp; simpan</h4></div>
-          <label for="poDate">Tanggal kirim</label><input type="date" id="poDate">
-          <label for="poNote">Catatan (opsional)</label><textarea id="poNote" rows="2" maxlength="300"></textarea>
+          <label for="poDate">Tanggal kirim</label>
+          <div class="dchips"><button type="button" data-dd="1">Besok</button><button type="button" data-dd="2">Lusa</button><input type="date" id="poDate" aria-label="Pilih tanggal kirim"></div>
+          <label for="poNote">Catatan (opsional)</label><textarea id="poNote" rows="2" maxlength="300" placeholder="Contoh: kirim sebelum jam 10 pagi"></textarea>
+          <div class="pofoot">
           <div class="total"><span>Barang dipilih</span><span id="poTotal">0</span></div>
-          <div class="row"><button class="red" type="submit" data-st="1">Simpan &amp; buat pesan WA</button><button class="ghost" type="submit" data-st="0">Simpan draf</button><button class="ghost" type="button" id="poReset">Batal</button></div>
+          <div class="row"><button class="red" type="submit" data-st="1">Simpan &amp; kirim WA</button><button class="ghost" type="submit" data-st="0">Simpan draf</button><button class="ghost" type="button" id="poReset">Batal</button></div>
+          </div>
         </div>
       </form>
       <div>
@@ -801,6 +835,11 @@ $('#showGuide').onclick=()=>{$$('.guide').forEach(g=>{try{localStorage.removeIte
 applyGuides();
 /* ---------- boot ---------- */
 $('#poDate').value=ymd(addDays(new Date(),1));
+function markDD(){const v=$('#poDate').value;document.querySelectorAll('[data-dd]').forEach(b=>b.classList.toggle('on',v===ymd(addDays(new Date(),+b.dataset.dd))))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b){$('#poDate').value=ymd(addDays(new Date(),+b.dataset.dd))}setTimeout(markDD,0)});
+$('#poDate').addEventListener('input',markDD);
+markDD();
+
 applyRole();renderCfg();renderSched();renderLines();shEdit=shifts.map(s=>({...s}));renderShiftForm();
 
 /* ---------- Supabase adapter (same API as the Claude version) ---------- */
