@@ -346,6 +346,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 .ck-rests{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.ck-rests input{width:20px!important;height:20px!important;min-height:0!important;margin:0!important;flex:none;padding:0!important;accent-color:var(--red)}.ck-rests label{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:600;margin:0;cursor:pointer}
 @media(max-width:560px){.rtabs button{font-size:14px;min-height:56px}}
 #v-pesanan .rtabs,#v-daftar .rtabs{margin-top:4px}
+.hideR{display:none!important}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -525,23 +526,24 @@ const status=t=>{const el=$('#status');el.textContent=t||'';el.hidden=!t};
 const hours=s=>{if(!s)return 0;if(+s.hours>0)return +s.hours;const m=t=>{const [h,mi]=(t||'0:0').split(':').map(Number);return h*60+(mi||0)};let d=m(s.end)-m(s.start);if(d<=0)d+=1440;return d/60};
 const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('0'))n='62'+n.slice(1);return n};
 
-let db=null,canMgr=false,canSched=false;
+let db=null,canMgr=false,canSched=false,myRests=null;
 let staff=[],shifts=DEF_SHIFTS,cfg={name:'Restoran',maxH:48},sched={},suppliers=[],pos=[];
 let week=monday(new Date()),unsubSched=null,poFilter='aktif',selPo=null;
 const RESTS=[{id:'kayumanis',name:'Kayumanis Modern Indonesia',short:'Kayumanis',wa:'KAYUMANIS',ab:'KYM',mgr:'Farhan'},{id:'dvj',name:'Dapur Van Java',short:'Dapur Van Java',wa:'DAPUR VAN JAVA',ab:'DVJ',mgr:'Demas'},{id:'bali',name:'Bali Corner',short:'Bali Corner',wa:'BALI CORNER',ab:'BC',mgr:'Oka'}];
 let rest=(()=>{try{const r=localStorage.getItem('kmRest');return RESTS.some(x=>x.id===r)?r:'kayumanis'}catch(e){return 'kayumanis'}})();
 let allStaff=[],schedAll={};
 const restOf=id=>RESTS.find(r=>r.id===id)||RESTS[0];
+const visRests=()=>myRests?RESTS.filter(r=>myRests.includes(r.id)):RESTS;
 const restsOf=st=>st&&Array.isArray(st.rests)&&st.rests.length?st.rests:['kayumanis'];
 const rpre=()=>rest==='kayumanis'?'':rest+'-';
 const schedPath=st=>'sched/'+rpre()+wk()+'_'+st;
 const weekPath=()=>'weeks/'+rpre()+wk();
 const schedBody=o=>rest==='kayumanis'?o:{...o,rest};
 function applyRest(){staff=allStaff.filter(st=>restsOf(st).includes(rest))}
-function setRest(r){if(!RESTS.some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos()}
+function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos()}
 function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d)).some(q=>q.id===p.id)&&!out.includes(r))out.push(r)}));return out}
-function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const html=RESTS.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Buat order baru · '+restOf(rest).short}
-function renderOther(){const box=$('#addOther');if(!box)return;const o=allStaff.filter(x=>!restsOf(x).includes(rest));
+function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Buat order baru · '+restOf(rest).short}
+function renderOther(){const box=$('#addOther');if(!box)return;if(myRests){box.innerHTML='';return}const o=allStaff.filter(x=>!restsOf(x).includes(rest));
   box.innerHTML=o.length?`<p class="muted" style="margin:0 0 6px">Tambah staf dari restoran lain ke ${esc(restOf(rest).short)}:</p><div class="chips">${o.map(x=>`<button type="button" class="ghost" data-addrest="${esc(x.id)}">+ ${esc(x.name)}</button>`).join('')}</div>`:''}
 const staffData=st=>{const {id,...d}=st;return d};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rest],[data-addrest]');if(!b)return;
@@ -552,12 +554,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rest],[dat
 /* ---------- routing ---------- */
 function route(){
   let v=(location.hash||'#jadwal').slice(1);
-  if(!$('#v-'+v)||(v!=='jadwal'&&!canMgr)||(v==='pengaturan'&&!canSched))v='jadwal';
+  if(!$('#v-'+v)||(v!=='jadwal'&&!canMgr)||(v==='pengaturan'&&(!canSched||myRests)))v='jadwal';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 }
 addEventListener('hashchange',route);
-function applyRole(){$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
+function applyRole(){$$('nav a[data-v="pengaturan"]').forEach(a=>{if(myRests)a.classList.add('hideR')});$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
 
 /* ---------- writes: one at a time per doc ---------- */
 const q={};
@@ -755,7 +757,7 @@ $('#copyText').onclick=async()=>{
   try{await navigator.clipboard.writeText(t);toast('Jadwal disalin. Tempel di grup WhatsApp.')}catch(e){toast('Salin manual dari kotak di bawah tabel.')}
 };
 /* staff form */
-function drawStRests(sel){const b=$('#stRests');if(b)b.innerHTML=RESTS.map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
+function drawStRests(sel){const b=$('#stRests');if(b)b.innerHTML=visRests().map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
 function stReset(){$('#stForm').reset();$('#stId').value='';$('#stTitle').textContent='Tambah staf';$('#stDel').hidden=true;$('#stDel').textContent='Hapus staf';drawStRests([rest])}
 $('#stReset').onclick=stReset;
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(!b||!b.closest('#sched .who'))return;
@@ -951,7 +953,9 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   const {data:{session}}=await SBC.auth.getSession();
   canMgr=!!session;$('#authBtn').textContent=canMgr?'Keluar':'Masuk manajer';
   if(canMgr){try{const r=await SBC.rpc('is_admin');canSched=r.error?true:!!r.data}catch(e){canSched=true}
-    $('#rsub').dataset.role=canSched?'Manager':'Order & supplier';renderCfg()}
+    try{const m=await SBC.rpc('my_rests');if(!m.error&&Array.isArray(m.data)&&m.data.length){myRests=m.data.filter(x=>RESTS.some(r=>r.id===x));if(!myRests.length)myRests=null}}catch(e){}
+    if(myRests){canSched=true;if(!myRests.includes(rest))rest=myRests[0];applyRest();drawStRests([rest])}
+    $('#rsub').dataset.role=myRests?'Manager '+visRests().map(r=>r.short).join(', '):canSched?'Manager':'Order & supplier';renderCfg()}
   applyRole();renderSched();
   db=makeDb(SBC);
   const need=new Set(['staff','cfg']);if(canMgr){need.add('sup');need.add('po')}
