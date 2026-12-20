@@ -459,6 +459,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 
   <!-- ===== SUPPLIER ===== -->
   <section id="v-supplier" class="view">
+    <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
 <div class="guide mgrOnly" data-guide="supplier"><div class="gh"><h3>Cara menambah supplier</h3><button type="button" class="ghost sm" data-gclose="supplier">Mengerti, sembunyikan</button></div><ol><li><b>Isi data</b><span>Nama supplier, nama kontak dan nomor WhatsApp.</span></li><li><b>Tulis barangnya</b><span>Satu barang per baris, contoh: Santan Kara | box</span></li><li><b>Langsung order</b><span>Tekan <em>Order</em> di samping nama supplier untuk membuat pesanan.</span></li></ol></div>
     <div class="split">
       <form class="panel" id="spForm">
@@ -471,10 +472,11 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
         <p class="muted" style="margin:10px 0 0">Kategori: Rice &amp; noodles, Flour, Dry goods, Sauces &amp; condiments, Spices &amp; herbs, Fresh produce, Frozen, Meat &amp; poultry, Seafood, Dairy &amp; eggs, Drinks, Snacks &amp; crackers, Packaging &amp; supplies, Cleaning.</p>
         <label for="spItems">Katalog barang, satu per baris: nama | satuan | kategori</label>
         <textarea id="spItems" rows="6" placeholder="Beras Red Ant | karung | Rice &amp; noodles&#10;Santan Kara | box | Dry goods"></textarea>
+        <label>Dipakai di restoran</label><div class="ck-rests" id="spRests"></div>
         <div class="row" style="margin-top:12px"><button class="red" type="submit">Simpan supplier</button><button class="ghost" type="button" id="spReset">Batal</button></div>
       </form>
       <div>
-        <div class="bar-top"><h2>Supplier</h2><input id="spSearch" placeholder="Cari supplier atau barang" style="max-width:280px"></div>
+        <div class="bar-top"><h2 id="spHead">Supplier</h2><input id="spSearch" placeholder="Cari supplier atau barang" style="max-width:280px"></div>
         <div id="spList"></div>
       </div>
     </div>
@@ -498,7 +500,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
     </div>
   </section>
 </div></main>
-<footer class="band"><div class="wrap">Kayumanis · alat kerja manajer. Data tersimpan otomatis.</div></footer>
+<footer class="band"><div class="wrap"><span id="footName">Kayumanis</span> · alat kerja manajer. Data tersimpan otomatis.</div></footer>
 <div class="ov" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="dl"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" style="margin-top:16px"><button class="red" id="dlgSave">Simpan</button><button class="ghost" id="dlgCancel">Batal</button></div></div></div>
 <div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><form class="dl" id="lgForm"><h3 id="lgT">Masuk sebagai manajer</h3><p class="muted" style="margin:0">Staf tidak perlu masuk untuk melihat jadwal.</p><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required><p id="lgErr" style="color:#e5484d;margin:8px 0 0"></p><div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -540,9 +542,9 @@ const schedPath=st=>'sched/'+rpre()+wk()+'_'+st;
 const weekPath=()=>'weeks/'+rpre()+wk();
 const schedBody=o=>rest==='kayumanis'?o:{...o,rest};
 function applyRest(){staff=allStaff.filter(st=>restsOf(st).includes(rest))}
-function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos()}
+function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos();renderSuppliers()}
 function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d)).some(q=>q.id===p.id)&&!out.includes(r))out.push(r)}));return out}
-function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Buat order baru · '+restOf(rest).short}
+function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();if(!$('#waBox').hidden)$('#waPrev').textContent=waText();$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Buat order baru · '+restOf(rest).short}
 function renderOther(){const box=$('#addOther');if(!box)return;if(myRests){box.innerHTML='';return}const o=allStaff.filter(x=>!restsOf(x).includes(rest));
   box.innerHTML=o.length?`<p class="muted" style="margin:0 0 6px">Tambah staf dari restoran lain ke ${esc(restOf(rest).short)}:</p><div class="chips">${o.map(x=>`<button type="button" class="ghost" data-addrest="${esc(x.id)}">+ ${esc(x.name)}</button>`).join('')}</div>`:''}
 const staffData=st=>{const {id,...d}=st;return d};
@@ -775,25 +777,29 @@ const GROUPS=['Rice & noodles','Flour','Dry goods','Sauces & condiments','Spices
 const gIdx=g=>{const i=GROUPS.indexOf(g);return i<0?99:i};
 function grouped(items){const m=new Map();items.forEach(x=>{const g=(x.it||x).group||'Lainnya';if(!m.has(g))m.set(g,[]);m.get(g).push(x)});return [...m.entries()].sort((a,b)=>gIdx(a[0])-gIdx(b[0])||a[0].localeCompare(b[0]))}
 const parseItems=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p[0]).map(([name,unit,group])=>({name:name.slice(0,60),unit:(unit||'pcs').slice(0,15),group:(group&&!/^[\d.,\s]+$/.test(group)?group:'').slice(0,30),price:0})).sort((a,b)=>gIdx(a.group)-gIdx(b.group)).slice(0,150);
+const supRestsOf=s=>Array.isArray(s.rests)&&s.rests.length?s.rests:RESTS.map(r=>r.id);
+const rSups=()=>suppliers.filter(s=>supRestsOf(s).includes(rest));
+function drawSpRests(sel){const b=$('#spRests');if(b)b.innerHTML=visRests().map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
 function renderSuppliers(){
-  const qy=($('#spSearch').value||'').toLowerCase();
-  const list=suppliers.filter(s=>!qy||(s.name+' '+(s.cat||'')+' '+(s.items||[]).map(i=>i.name).join(' ')).toLowerCase().includes(qy));
+  const qy=($('#spSearch').value||'').toLowerCase();$('#spHead').textContent='Supplier · '+restOf(rest).short;if(!$('#spId').value)drawSpRests([rest]);
+  const list=rSups().filter(s=>!qy||(s.name+' '+(s.cat||'')+' '+(s.items||[]).map(i=>i.name).join(' ')).toLowerCase().includes(qy));
   $('#spList').innerHTML=list.length?list.map(s=>{const its=(s.items||[]).filter(i=>!qy||s.name.toLowerCase().includes(qy)||i.name.toLowerCase().includes(qy));
    return `<article class="spc"><div class="spc-h"><div><h3>${esc(s.name)}</h3><p class="muted">${esc(s.cat||'')}${s.cat?' · ':''}${(s.items||[]).length} barang${s.contact?' · '+esc(s.contact):''}${s.phone?' · WA '+esc(s.phone):' · <span style="color:var(--red)">nomor WA belum diisi</span>'}</p></div>
    <div class="row"><button class="red sm" data-neworder="${esc(s.id)}">Order</button><button class="ghost sm" data-spedit="${esc(s.id)}">Ubah</button><button class="ghost sm" data-spdel="${esc(s.id)}">Hapus</button></div></div>
    <details ${qy?'open':''}><summary>Lihat daftar barang</summary><div class="grp">${grouped(its).map(([g,arr])=>`<div><h4>${esc(g)} <small>${arr.length}</small></h4><div class="tags">${arr.map(i=>`<span>${esc(i.name)} <em>${esc(i.unit)}</em></span>`).join('')}</div></div>`).join('')}</div></details></article>`}).join('')
-   :`<div class="empty"><h3>${suppliers.length?'Tidak ada yang cocok':'Belum ada supplier'}</h3><p class="muted">${suppliers.length?'Coba kata lain.':'Tambahkan supplier beserta daftar barangnya, supaya pesanan bisa dibuat dengan sekali klik.'}</p></div>`;
+   :`<div class="empty"><h3>${rSups().length?'Tidak ada yang cocok':'Belum ada supplier untuk '+esc(restOf(rest).short)}</h3><p class="muted">${rSups().length?'Coba kata lain.':'Tambahkan supplier beserta daftar barangnya, supaya pesanan bisa dibuat dengan sekali klik.'}</p></div>`;
   renderSupCards();renderCatalog();
 }
-function spReset(){$('#spForm').reset();$('#spId').value='';$('#spTitle').textContent='Tambah supplier'}
+function spReset(){$('#spForm').reset();$('#spId').value='';$('#spTitle').textContent='Tambah supplier';drawSpRests([rest])}
 $('#spReset').onclick=spReset;
 $('#spSearch').oninput=renderSuppliers;
 $('#spForm').onsubmit=e=>{e.preventDefault();const id=$('#spId').value||('p'+Date.now().toString(36));
   const d={name:$('#spName').value.trim(),cat:$('#spCat').value.trim(),contact:$('#spContact').value.trim(),phone:$('#spPhone').value.trim(),items:parseItems($('#spItems').value)};
+  {const prev=suppliers.find(x=>x.id===id),vis=visRests().map(r=>r.id),keep=prev?supRestsOf(prev).filter(r=>!vis.includes(r)):[],ck=$$('#spRests input:checked').map(x=>x.value);d.rests=[...new Set([...keep,...(ck.length?ck:[rest])])];}
   write('suppliers/'+id,()=>db.doc('suppliers/'+id).set(d)).then(()=>{toast('Supplier disimpan');spReset()}).catch(()=>{})};
 let spArm='';
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.spedit){const s=suppliers.find(x=>x.id===b.dataset.spedit);if(!s)return;$('#spId').value=s.id;$('#spName').value=s.name;$('#spCat').value=s.cat||'';$('#spContact').value=s.contact||'';$('#spPhone').value=s.phone||'';$('#spItems').value=(s.items||[]).map(i=>`${i.name} | ${i.unit}${i.group?' | '+i.group:''}`).join('\n');$('#spTitle').textContent='Ubah supplier';$('#spName').focus()}
+  if(b.dataset.spedit){const s=suppliers.find(x=>x.id===b.dataset.spedit);if(!s)return;$('#spId').value=s.id;$('#spName').value=s.name;$('#spCat').value=s.cat||'';$('#spContact').value=s.contact||'';$('#spPhone').value=s.phone||'';$('#spItems').value=(s.items||[]).map(i=>`${i.name} | ${i.unit}${i.group?' | '+i.group:''}`).join('\n');$('#spTitle').textContent='Ubah supplier';drawSpRests(supRestsOf(s));$('#spName').focus()}
   if(b.dataset.spdel){const id=b.dataset.spdel;if(spArm!==id){spArm=id;toast('Tekan Hapus sekali lagi untuk menghapus supplier.');setTimeout(()=>spArm='',4000);return}spArm='';write('suppliers/'+id,()=>db.doc('suppliers/'+id).delete()).then(()=>toast('Supplier dihapus')).catch(()=>{})}
   if(b.dataset.neworder){poReset();pickSup(b.dataset.neworder);location.hash='#pesanan'}
 });
@@ -802,7 +808,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 let lines=[];
 function renderSupCards(){
   const cur=$('#poSup').value;
-  $('#supCards').innerHTML=suppliers.length?suppliers.map(s=>`<button type="button" class="sc ${s.id===cur?'on':''}" data-pick-sup="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.cat||'')}${s.cat?' · ':''}${(s.items||[]).length} barang</span></button>`).join(''):'<p class="muted">Belum ada supplier. Tambahkan dulu di menu Supplier.</p>';
+  $('#supCards').innerHTML=rSups().length?rSups().map(s=>`<button type="button" class="sc ${s.id===cur?'on':''}" data-pick-sup="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.cat||'')}${s.cat?' · ':''}${(s.items||[]).length} barang</span></button>`).join(''):'<p class="muted">Belum ada supplier. Tambahkan dulu di menu Supplier.</p>';
   $('#step2').hidden=!cur;
 }
 function pickSup(id){$('#poSup').value=id;$('#catQ').value='';renderSupCards();renderCatalog()}
@@ -885,7 +891,7 @@ $('#shForm').onsubmit=e=>{e.preventDefault();const list=shEdit.filter(s=>s.name.
   write('config/shifts',()=>db.doc('config/shifts').set({list})).then(()=>toast('Jenis shift disimpan.')).catch(()=>{})};
 $('#cfgForm').onsubmit=e=>{e.preventDefault();const d={name:$('#cName').value.trim()||'Restoran',maxH:Math.max(1,Math.min(100,+$('#cMax').value||48))};
   write('config/info',()=>db.doc('config/info').set(d)).then(()=>toast('Pengaturan disimpan.')).catch(()=>{})};
-function renderCfg(){const nm=String(cfg.name||'Restoran').trim(),sp=nm.indexOf(' ');$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=(sp>0?nm.slice(sp+1):'Restaurant')+' · '+($('#rsub').dataset.role||'Manager');document.title=nm+' · Manajer';if(!$('#cfgForm').contains(document.activeElement)){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
+function renderCfg(){const R=restOf(rest),isK=rest==='kayumanis',nm=isK?String(cfg.name||R.name).trim():R.name,sp=isK?nm.indexOf(' '):-1;$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=(sp>0?nm.slice(sp+1)+' · ':'')+($('#rsub').dataset.role||'Manager');$('.brand .logo').textContent=nm[0]||'K';$('#footName').textContent=R.short;document.title=nm+' · Manajer';if(!$('#cfgForm').contains(document.activeElement)){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
 
 
 /* ---------- guides ---------- */
