@@ -317,6 +317,10 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 .pofoot .row button[data-st="1"]{flex:1 1 100%;min-height:60px;font-size:19px}
 @media(max-width:820px){.pofoot{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.crows{grid-template-columns:1fr!important}}
 @media(max-width:560px){#poLines .ln{grid-template-columns:minmax(0,1fr) 76px 46px!important}#poLines .qty{grid-template-columns:46px minmax(0,1fr) 46px!important}#poLines .qty input{padding:4px 2px}}
+#v-pesanan .split{grid-template-columns:minmax(0,1fr)!important}
+.crows{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:1000px){.crows{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:620px){.crows{grid-template-columns:minmax(0,1fr)!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
