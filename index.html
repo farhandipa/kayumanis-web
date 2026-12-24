@@ -596,7 +596,7 @@ const cellClosed=(stId,i)=>{if(dayClosed(i))return true;const s=shiftById(daysOf
 const cellColor=(stId,i)=>{const s=shiftById(daysOf(stId)[i]);if(!s)return null;const open=partsOf(s).filter(p=>!isClosed(i,p.id));return s.parts&&open.length===1?open[0].id:s.id};
 function cellLabel(stId,i){
   if(cellClosed(stId,i))return {t:'Close',sub:''};
-  const s=shiftById(daysOf(stId)[i]);if(!s)return {t:'Day off',sub:''};
+  const s=shiftById(daysOf(stId)[i]);if(!s)return {t:daysOf(stId)[i]==='hol'?'Holiday':'Day off',sub:''};
   const open=partsOf(s).filter(p=>!isClosed(i,p.id));if(s.parts&&open.length<partsOf(s).length)return {t:open[0].name,sub:partsOf(s).filter(p=>isClosed(i,p.id)).map(p=>`<i class="bd">${esc(p.name)} close</i>`).join('')};
   const sh=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return ((h%12)||12)+(m?'.'+pad(m):'')};
   const b=[];partsOf(s).forEach(p=>{const st=startOf(stId,i,p),cu=st!==p.start,L=listOf(i,p.id)===stId;
@@ -609,14 +609,14 @@ function renderSched(){
   const end=addDays(week,6),todayS=ymd(new Date());
   $('#weekTitle').textContent=(wk()===ymd(monday(new Date()))?'Minggu ini · ':'')+fmtD(week)+' – '+fmtD(end)+' '+end.getFullYear();
   $('#maxH').textContent=cfg.maxH||48;renderRestTabs();renderOther();
-  $('#legend').innerHTML=shifts.map(s=>`<span><i style="background:${colorOf(s.id)}"></i>${esc(s.name)} ${s.parts?'('+partsOf(s).map(p=>esc(p.name)).join(' + ')+')':esc(s.start)+'–'+esc(s.end)}</span>`).join('')+'<span><i style="background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:1px solid #7fdcc3"></i>Day off</span>';
+  $('#legend').innerHTML=shifts.map(s=>`<span><i style="background:${colorOf(s.id)}"></i>${esc(s.name)} ${s.parts?'('+partsOf(s).map(p=>esc(p.name)).join(' + ')+')':esc(s.start)+'–'+esc(s.end)}</span>`).join('')+'<span><i style="background:linear-gradient(135deg,#d9fbf0,#a7f0dc);border:1px solid #7fdcc3"></i>Day off</span><span><i style="background:linear-gradient(135deg,#fde7f3,#f9c6e2);border:1px solid #eea6cf"></i>Holiday</span>';
   const head=`<thead><tr><th>Staf</th>${DAYS.map((d,i)=>{const dt=addDays(week,i);const cl=baseShifts().filter(p=>isClosed(i,p.id));
     const inner=`${d}<br>${dt.getDate()}${cl.length?`<br><span class="closed">${dayClosed(i)?'Close':cl.map(p=>esc(p.name)).join(', ')+' tutup'}</span>`:''}`;
     return `<th class="${ymd(dt)===todayS?'today':''}">${canSched?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
   if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();return}
   const body=staff.map(st=>{const d=daysOf(st.id);const h=weekHours(st.id);
     return `<tr><td class="who">${canSched?`<button data-st="${esc(st.id)}"><b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span></button>`:`<b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span>`}</td>
-    ${d.map((x,i)=>{const s=shiftById(x);const cc=cellColor(st.id,i);const bg=cellClosed(st.id,i)?'background:linear-gradient(135deg,#5b6660,#323a35);color:#fff':s?`background:${colorOf(cc)};color:${inkOf(cc)}`:'';const l=cellLabel(st.id,i);
+    ${d.map((x,i)=>{const s=shiftById(x);const cc=cellColor(st.id,i);const bg=cellClosed(st.id,i)?'background:linear-gradient(135deg,#5b6660,#323a35);color:#fff':x==='hol'?'background:linear-gradient(135deg,#fde7f3,#f9c6e2);color:#8a1c5a':s?`background:${colorOf(cc)};color:${inkOf(cc)}`:'';const l=cellLabel(st.id,i);
       const inner=`<span class="ct">${esc(l.t)}</span>${l.sub?`<span class="bds">${l.sub}</span>`:''}`;
       return `<td>${canSched?`<button class="cell" style="${bg}" data-cell="${esc(st.id)}" data-d="${i}" aria-label="${esc(st.name)} ${DAYSL[i]}">${inner}</button>`:`<div class="cell" style="${bg}">${inner}</div>`}</td>`}).join('')}
     <td class="hrs ${h>(cfg.maxH||48)?'over':''}">${h}</td></tr>`}).join('');
@@ -675,7 +675,7 @@ function openCell(st,i){
 }
 function drawCell(){
   const c=dCtx;const s=shiftById(c.shift);
-  $('#dlgBody').innerHTML=`<div class="chips">${[{id:'',name:'Day off'},...shifts].map(x=>`<button type="button" data-pick="${esc(x.id)}" class="${(c.shift||'')===x.id?'on':''}">${esc(x.name)}</button>`).join('')}</div><div class="closerow"><b>Restoran tutup (Close)</b><span class="muted">Pilih shift yang tutup hari ini, untuk semua staf ${esc(restOf(rest).short)}.</span><div class="chips">${baseShifts().map(p=>`<button type="button" data-tcl="${esc(p.id)}" class="closeb ${c.cl[p.id]?'on':''}">${esc(p.name)} close</button>`).join('')}</div></div>
+  $('#dlgBody').innerHTML=`<div class="chips">${[{id:'',name:'Day off'},{id:'hol',name:'Holiday'},...shifts].map(x=>`<button type="button" data-pick="${esc(x.id)}" class="${(c.shift||'')===x.id?'on':''}">${esc(x.name)}</button>`).join('')}</div><div class="closerow"><b>Restoran tutup (Close)</b><span class="muted">Pilih shift yang tutup hari ini, untuk semua staf ${esc(restOf(rest).short)}.</span><div class="chips">${baseShifts().map(p=>`<button type="button" data-tcl="${esc(p.id)}" class="closeb ${c.cl[p.id]?'on':''}">${esc(p.name)} close</button>`).join('')}</div></div>
    ${partsOf(s).map(p=>`<div class="prow"><strong>${esc(p.name)}</strong><span class="muted">biasa ${esc(p.start)}–${esc(p.end)}</span>
      <label for="pst-${esc(p.id)}">Jam mulai</label><input type="time" id="pst-${esc(p.id)}" data-pst="${esc(p.id)}" value="${esc(c.st0[p.id]||p.start)}"></div>`).join('')}`;
 }
