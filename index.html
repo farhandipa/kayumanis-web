@@ -366,7 +366,6 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
     <a href="#daftar" data-v="daftar" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Daftar order</a>
     <a href="#supplier" data-v="supplier" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Supplier</a>
     <a href="#pengaturan" data-v="pengaturan" class="mgr schedOnly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan</a>
-    <button type="button" id="showGuide" class="navhelp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5"/></svg>Cara pakai</button>
   </nav>
 </div></header>
 
@@ -375,7 +374,6 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 
   <!-- ===== JADWAL ===== -->
   <section id="v-jadwal" class="view">
-<div class="guide mgrOnly schedOnly" data-guide="jadwal"><div class="gh"><h3>Cara membuat jadwal minggu ini</h3><button type="button" class="ghost sm" data-gclose="jadwal">Mengerti, sembunyikan</button></div><ol><li><b>Isi shift</b><span>Klik kotak di tabel, pilih Siang, Malam atau Double. Kalau masuk jam lain (misalnya jam 6), isi jam mulainya.</span></li><li><b>Kirim ke tim</b><span>Tekan <em>Kirim ke grup WhatsApp</em>, lalu tempel di grup.</span></li></ol></div>
     <div class="rtabs" id="restTabs" role="tablist" aria-label="Pilih restoran"></div>
     <div class="today-box" id="todayBox" hidden></div>
     <div id="shotArea">
@@ -424,7 +422,6 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
   <!-- ===== PESANAN BARANG ===== -->
   <section id="v-pesanan" class="view">
     <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
-<div class="guide mgrOnly" data-guide="pesanan"><div class="gh"><h3>Cara order barang ke supplier</h3><button type="button" class="ghost sm" data-gclose="pesanan">Mengerti, sembunyikan</button></div><ol><li><b>Pilih supplier</b><span>Klik kartu supplier di Langkah 1.</span></li><li><b>Pilih barang</b><span>Klik barang yang mau dipesan, atur jumlah dengan tombol + dan −.</span></li><li><b>Kirim</b><span>Isi tanggal kirim, tekan <em>Simpan &amp; buat pesan WA</em>, lalu kirim pesannya. Saat barang datang, tekan <em>Barang diterima</em>.</span></li></ol></div>
     <div class="split">
       <form class="panel" id="poForm">
         <h3 id="poTitle">Buat order baru</h3>
@@ -467,7 +464,6 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
   <!-- ===== SUPPLIER ===== -->
   <section id="v-supplier" class="view">
     <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
-<div class="guide mgrOnly" data-guide="supplier"><div class="gh"><h3>Cara menambah supplier</h3><button type="button" class="ghost sm" data-gclose="supplier">Mengerti, sembunyikan</button></div><ol><li><b>Isi data</b><span>Nama supplier, nama kontak dan nomor WhatsApp.</span></li><li><b>Tulis barangnya</b><span>Satu barang per baris, contoh: Santan Kara | box</span></li><li><b>Langsung order</b><span>Tekan <em>Order</em> di samping nama supplier untuk membuat pesanan.</span></li></ol></div>
     <div class="split">
       <form class="panel" id="spForm">
         <h3 id="spTitle">Tambah supplier</h3>
@@ -921,7 +917,6 @@ function renderCfg(){const R=restOf(rest),isK=rest==='kayumanis',nm=isK?String(c
 const gKey=k=>'km-guide-'+k;
 function applyGuides(){$$('.guide').forEach(g=>{let h=false;try{h=localStorage.getItem(gKey(g.dataset.guide))==='1'}catch(e){}g.classList.toggle('off',h)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gclose]');if(!b)return;try{localStorage.setItem(gKey(b.dataset.gclose),'1')}catch(e){}applyGuides()});
-$('#showGuide').onclick=()=>{$$('.guide').forEach(g=>{try{localStorage.removeItem(gKey(g.dataset.guide))}catch(e){}});applyGuides();const v=$('.view.on .guide');v&&v.scrollIntoView({behavior:'smooth',block:'center'})};
 applyGuides();
 /* ---------- boot ---------- */
 $('#poDate').value=ymd(addDays(new Date(),1));
