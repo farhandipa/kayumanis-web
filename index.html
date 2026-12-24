@@ -84,6 +84,7 @@ table.t{width:100%;border-collapse:collapse}.t th,.t td{text-align:left;padding:
 .chips button{min-height:36px;font-size:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .total{display:flex;justify-content:space-between;font:800 22px "Plus Jakarta Sans",sans-serif;margin:14px 0}
 pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 Inter,sans-serif;margin:8px 0}
+.spwide{margin-top:22px}.spgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 14px}@media(max-width:900px){.spgrid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.spgrid{grid-template-columns:1fr}}
 .split{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;align-items:start}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .empty{text-align:center;padding:36px 16px;background:var(--card);border-radius:18px}
@@ -464,25 +465,25 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
   <!-- ===== SUPPLIER ===== -->
   <section id="v-supplier" class="view">
     <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
-    <div class="split">
-      <form class="panel" id="spForm">
+      <div>
+        <div class="bar-top"><h2 id="spHead">Supplier</h2><input id="spSearch" placeholder="Cari supplier atau barang" style="max-width:280px"></div>
+        <div id="spList"></div>
+      </div>
+      <form class="panel spwide" id="spForm">
         <h3 id="spTitle">Tambah supplier</h3>
         <input type="hidden" id="spId">
-        <label for="spName">Nama supplier</label><input id="spName" required maxlength="80">
-        <label for="spCat">Jenis barang</label><input id="spCat" list="spCatList" placeholder="Sayur, Daging, Minuman…" maxlength="40"><datalist id="spCatList"><option value="Sayur &amp; buah"><option value="Daging &amp; ayam"><option value="Ikan &amp; seafood"><option value="Bumbu &amp; sembako"><option value="Minuman"><option value="Gas &amp; kebersihan"></datalist>
-        <label for="spContact">Nama kontak</label><input id="spContact" maxlength="60">
-        <label for="spPhone">No. WhatsApp</label><input id="spPhone" inputmode="tel" placeholder="0812…" maxlength="20">
+        <div class="spgrid">
+          <div><label for="spName">Nama supplier</label><input id="spName" required maxlength="80"></div>
+          <div><label for="spCat">Jenis barang</label><input id="spCat" list="spCatList" placeholder="Sayur, Daging, Minuman…" maxlength="40"><datalist id="spCatList"><option value="Sayur &amp; buah"><option value="Daging &amp; ayam"><option value="Ikan &amp; seafood"><option value="Bumbu &amp; sembako"><option value="Minuman"><option value="Gas &amp; kebersihan"></datalist></div>
+          <div><label for="spContact">Nama kontak</label><input id="spContact" maxlength="60"></div>
+          <div><label for="spPhone">No. WhatsApp</label><input id="spPhone" inputmode="tel" placeholder="0812…" maxlength="20"></div>
+        </div>
         <p class="muted" style="margin:10px 0 0">Kategori: Rice &amp; noodles, Flour, Dry goods, Sauces &amp; condiments, Spices &amp; herbs, Fresh produce, Frozen, Meat &amp; poultry, Seafood, Dairy &amp; eggs, Drinks, Snacks &amp; crackers, Packaging &amp; supplies, Cleaning.</p>
         <label for="spItems">Katalog barang, satu per baris: nama | satuan | kategori</label>
         <textarea id="spItems" rows="6" placeholder="Beras Red Ant | karung | Rice &amp; noodles&#10;Santan Kara | box | Dry goods"></textarea>
         <label>Dipakai di restoran</label><div class="ck-rests" id="spRests"></div>
         <div class="row" style="margin-top:12px"><button class="red" type="submit">Simpan supplier</button><button class="ghost" type="button" id="spReset">Batal</button></div>
       </form>
-      <div>
-        <div class="bar-top"><h2 id="spHead">Supplier</h2><input id="spSearch" placeholder="Cari supplier atau barang" style="max-width:280px"></div>
-        <div id="spList"></div>
-      </div>
-    </div>
   </section>
 
   <!-- ===== PENGATURAN ===== -->
@@ -818,7 +819,7 @@ $('#spForm').onsubmit=e=>{e.preventDefault();const id=$('#spId').value||('p'+Dat
   write('suppliers/'+id,()=>db.doc('suppliers/'+id).set(d)).then(()=>{toast('Supplier disimpan');spReset()}).catch(()=>{})};
 let spArm='';
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.spedit){const s=suppliers.find(x=>x.id===b.dataset.spedit);if(!s)return;$('#spId').value=s.id;$('#spName').value=s.name;$('#spCat').value=s.cat||'';$('#spContact').value=s.contact||'';$('#spPhone').value=s.phone||'';$('#spItems').value=(s.items||[]).map(i=>`${i.name} | ${i.unit}${i.group?' | '+i.group:''}`).join('\n');$('#spTitle').textContent='Ubah supplier';drawSpRests(supRestsOf(s));$('#spName').focus()}
+  if(b.dataset.spedit){const s=suppliers.find(x=>x.id===b.dataset.spedit);if(!s)return;$('#spId').value=s.id;$('#spName').value=s.name;$('#spCat').value=s.cat||'';$('#spContact').value=s.contact||'';$('#spPhone').value=s.phone||'';$('#spItems').value=(s.items||[]).map(i=>`${i.name} | ${i.unit}${i.group?' | '+i.group:''}`).join('\n');$('#spTitle').textContent='Ubah supplier';drawSpRests(supRestsOf(s));$('#spForm').scrollIntoView({behavior:'smooth',block:'start'});$('#spName').focus({preventScroll:true})}
   if(b.dataset.spdel){const id=b.dataset.spdel;if(spArm!==id){spArm=id;toast('Tekan Hapus sekali lagi untuk menghapus supplier.');setTimeout(()=>spArm='',4000);return}spArm='';write('suppliers/'+id,()=>db.doc('suppliers/'+id).delete()).then(()=>toast('Supplier dihapus')).catch(()=>{})}
   if(b.dataset.neworder){poReset();pickSup(b.dataset.neworder);location.hash='#pesanan'}
 });
