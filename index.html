@@ -349,6 +349,9 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
 .hideR{display:none!important}
 .chips button.closeb{border-color:#323a35}.chips button.closeb.on{background:#323a35!important;color:#fff!important}
 .closerow{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.closerow .muted{font-size:13px}
+.payp{margin:14px 0}.payh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.payh h3{margin:0}
+.payt{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.payt th,.payt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}.payt th:first-child,.payt td:first-child{text-align:left}
+.payt tfoot td{font-weight:800;border-bottom:0;font-size:16px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -399,6 +402,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
       <details class="more"><summary>Lainnya</summary><div><button class="ghost sm" id="clearWeek">Kosongkan minggu ini</button></div></details>
     </div>
     <div class="other mgrOnly schedOnly" id="addOther"></div>
+    <div class="panel payp" id="payBox" hidden></div>
     <div class="panel" id="waBox" hidden style="margin-top:12px"><h3>Teks untuk WhatsApp</h3><pre class="msg" id="waPrev"></pre></div>
     <p class="muted">Klik kotak untuk memilih shift dan jam mulai khusus. Klik nama hari untuk menandai shift tutup. Angka jam merah berarti lebih dari <span id="maxH">48</span> jam per minggu.</p>
 
@@ -409,6 +413,7 @@ td div.cell[style=""],button.cell[style=""]{background:linear-gradient(135deg,#d
         <label for="stName">Nama</label><input id="stName" required maxlength="60">
         <label for="stRole">Posisi</label><input id="stRole" list="roleList" placeholder="Koki, Pelayan, Kasir…" maxlength="40"><datalist id="roleList"><option value="Koki"><option value="Asisten koki"><option value="Pelayan"><option value="Kasir"><option value="Barista"><option value="Cuci piring"></datalist>
         <label for="stPhone">No. HP (opsional)</label><input id="stPhone" inputmode="tel" maxlength="20">
+        <div id="rateWrap" hidden><label for="stRate">Rate per jam ($) · private, hanya Anda</label><input id="stRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="contoh 28.50"></div>
         <label>Kerja di restoran</label><div class="ck-rests" id="stRests"></div>
         <div class="row" style="margin-top:12px"><button class="red" type="submit">Simpan staf</button><button class="ghost" type="button" id="stReset">Batal</button><button class="ghost" type="button" id="stDel" hidden>Hapus staf</button></div>
         <p class="muted">Klik nama staf di tabel untuk mengubah datanya.</p>
@@ -530,7 +535,8 @@ const status=t=>{const el=$('#status');el.textContent=t||'';el.hidden=!t};
 const hours=s=>{if(!s)return 0;if(+s.hours>0)return +s.hours;const m=t=>{const [h,mi]=(t||'0:0').split(':').map(Number);return h*60+(mi||0)};let d=m(s.end)-m(s.start);if(d<=0)d+=1440;return d/60};
 const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('0'))n='62'+n.slice(1);return n};
 
-let db=null,canMgr=false,canSched=false,myRests=null;
+let db=null,canMgr=false,canSched=false,myRests=null,adminRpc=false,payOk=false,rates={};
+const isPay=()=>canMgr&&adminRpc&&!myRests&&payOk;
 let staff=[],shifts=DEF_SHIFTS,cfg={name:'Restoran',maxH:48},sched={},suppliers=[],pos=[];
 let week=monday(new Date()),unsubSched=null,poFilter='aktif',selPo=null;
 const RESTS=[{id:'kayumanis',name:'Kayumanis Modern Indonesia',short:'Kayumanis',wa:'KAYUMANIS',ab:'KYM',mgr:'Farhan'},{id:'dvj',name:'Dapur Van Java',short:'Dapur Van Java',wa:'DAPUR VAN JAVA',ab:'DVJ',mgr:'Demas'},{id:'bali',name:'Bali Corner',short:'Bali Corner',wa:'BALI CORNER',ab:'BC',mgr:'Oka'}];
@@ -632,7 +638,14 @@ function renderToday(){
     const ppl=isClosed(i,p.id)?'<span>Tutup</span>':who.length?who.map(st=>{const t=startOf(st.id,i,p);const l=listOf(i,p.id)===st.id;return `<span class="${l?'l':''}">${esc(st.name)}${l?' (L)':''}${t!==p.start?`<em>${esc(jam(t))}</em>`:''}</span>`}).join(''):'<span class="muted">Belum ada staf</span>';
     return `<div class="sh"><h4><i style="background:${colorOf(p.id)}"></i>${esc(p.name)} <small>${esc(p.start)}–${esc(p.end)} · ${who.length} orang</small></h4><div class="ppl">${ppl}</div></div>`}).join('');
 }
-function renderSum(){
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+function renderPay(){const box=$('#payBox');if(!box)return;$('#rateWrap').hidden=!isPay();if(!isPay()){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;const rows=staff.map(st=>{const h=weekHours(st.id),r=rates[st.id]||0;return {st,h,r,t:h*r}});const tot=rows.reduce((a,x)=>a+x.t,0),miss=rows.filter(x=>x.h>0&&!x.r);
+  box.innerHTML=`<div class="payh"><h3>Gaji minggu ini · ${esc(restOf(rest).short)}</h3><span class="pill">\u{1F512} Private, hanya Anda</span></div>
+   <table class="payt"><thead><tr><th>Staf</th><th>Jam</th><th>Rate/jam</th><th>Total</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.st.name)}</td><td>${x.h}</td><td>${x.r?money(x.r):'<span class="muted">belum diisi</span>'}</td><td><b>${x.r?money(x.t):'–'}</b></td></tr>`).join('')}</tbody>
+   <tfoot><tr><td>Total</td><td>${Math.round(rows.reduce((a,x)=>a+x.h,0)*100)/100}</td><td></td><td><b>${money(tot)}</b></td></tr></tfoot></table>
+   <p class="muted" style="margin:8px 0 0">${miss.length?`Rate belum diisi: ${miss.map(x=>esc(x.st.name)).join(', ')}. `:''}Isi rate lewat nama staf di tabel (formulir "Ubah staf"). Tabel ini tidak ikut di gambar & pesan WA.</p>`}
+function renderSum(){renderPay();
   const tot=staff.map(st=>({st,h:weekHours(st.id),n:daysOf(st.id).filter(x=>shiftById(x)).length}));
   const all=Math.round(tot.reduce((a,t)=>a+t.h,0)*100)/100,mx=Math.max(1,...tot.map(t=>t.h));
   const over=tot.filter(t=>t.h>(cfg.maxH||48));
@@ -768,16 +781,18 @@ $('#copyText').onclick=async()=>{
 };
 /* staff form */
 function drawStRests(sel){const b=$('#stRests');if(b)b.innerHTML=visRests().map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
-function stReset(){$('#stForm').reset();$('#stId').value='';$('#stTitle').textContent='Tambah staf';$('#stDel').hidden=true;$('#stDel').textContent='Hapus staf';drawStRests([rest])}
+function stReset(){$('#stForm').reset();$('#stRate').value='';$('#stId').value='';$('#stTitle').textContent='Tambah staf';$('#stDel').hidden=true;$('#stDel').textContent='Hapus staf';drawStRests([rest])}
 $('#stReset').onclick=stReset;
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(!b||!b.closest('#sched .who'))return;
-  const st=staff.find(x=>x.id===b.dataset.st);if(!st)return;$('#stId').value=st.id;$('#stName').value=st.name;$('#stRole').value=st.role||'';$('#stPhone').value=st.phone||'';$('#stTitle').textContent='Ubah staf';$('#stDel').hidden=false;drawStRests(restsOf(st));$('#stDel').textContent=restsOf(st).length>1?'Keluarkan dari '+restOf(rest).short:'Hapus staf';$('#stName').focus()});
+  const st=staff.find(x=>x.id===b.dataset.st);if(!st)return;$('#stId').value=st.id;$('#stRate').value=isPay()&&rates[st.id]?rates[st.id]:'';$('#stName').value=st.name;$('#stRole').value=st.role||'';$('#stPhone').value=st.phone||'';$('#stTitle').textContent='Ubah staf';$('#stDel').hidden=false;drawStRests(restsOf(st));$('#stDel').textContent=restsOf(st).length>1?'Keluarkan dari '+restOf(rest).short:'Hapus staf';$('#stName').focus()});
 $('#stForm').onsubmit=e=>{e.preventDefault();const id=$('#stId').value||('s'+Date.now().toString(36));const prev=allStaff.find(x=>x.id===id);
   const rs=$$('#stRests input:checked').map(x=>x.value);const d={name:$('#stName').value.trim(),role:$('#stRole').value.trim(),phone:$('#stPhone').value.trim(),ord:prev?prev.ord:Date.now(),rests:rs.length?rs:[rest]};
+  if(isPay()){const rv=$('#stRate').value.trim(),rn=Math.max(0,+rv||0);if(rn&&rn!==rates[id])write('rates/'+id,()=>db.doc('rates/'+id).set({rate:rn})).catch(()=>{});else if(!rn&&rates[id])write('rates/'+id,()=>db.doc('rates/'+id).delete()).catch(()=>{})}
   write('staff/'+id,()=>db.doc('staff/'+id).set(d)).then(()=>{toast('Staf disimpan');stReset()}).catch(()=>{})};
 let delArm='';
 $('#stDel').onclick=()=>{const id=$('#stId').value;if(!id)return;if(delArm!==id){delArm=id;toast('Tekan Hapus staf sekali lagi untuk menghapus.');setTimeout(()=>delArm='',4000);return}
   delArm='';const cur=allStaff.find(x=>x.id===id);if(cur&&restsOf(cur).length>1){const d={...staffData(cur),rests:restsOf(cur).filter(r=>r!==rest)};write('staff/'+id,()=>db.doc('staff/'+id).set(d)).then(()=>{toast(cur.name+' dikeluarkan dari '+restOf(rest).short);stReset()}).catch(()=>{});return}
+  if(isPay()&&rates[id])write('rates/'+id,()=>db.doc('rates/'+id).delete()).catch(()=>{});
   write('staff/'+id,()=>db.doc('staff/'+id).delete()).then(()=>{toast('Staf dihapus');stReset()}).catch(()=>{})};
 
 /* ---------- suppliers ---------- */
@@ -966,7 +981,8 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   if(!SBC){status('Website belum terhubung ke database.');return}
   const {data:{session}}=await SBC.auth.getSession();
   canMgr=!!session;$('#authBtn').textContent=canMgr?'Keluar':'Masuk manajer';
-  if(canMgr){try{const r=await SBC.rpc('is_admin');canSched=r.error?true:!!r.data}catch(e){canSched=true}
+  if(canMgr){try{const r=await SBC.rpc('is_admin');canSched=r.error?true:!!r.data;adminRpc=!r.error&&r.data===true}catch(e){canSched=true}
+    try{const q=await SBC.rpc('rates_private');payOk=!q.error&&q.data===true}catch(e){}
     try{const m=await SBC.rpc('my_rests');if(!m.error&&Array.isArray(m.data)&&m.data.length){myRests=m.data.filter(x=>RESTS.some(r=>r.id===x));if(!myRests.length)myRests=null}}catch(e){}
     if(myRests){canSched=true;if(!myRests.includes(rest))rest=myRests[0];applyRest();drawStRests([rest])}
     $('#rsub').dataset.role=myRests?'Manager '+visRests().map(r=>r.short).join(', '):canSched?'Manager':'Order & supplier';renderCfg()}
@@ -976,6 +992,7 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   const timer=setTimeout(()=>{if(need.size)status('Data belum bisa dijangkau. Periksa koneksi internet.')},10000);
   const got=k=>{need.delete(k);if(!need.size){clearTimeout(timer);status('')}};
   const fail=t=>()=>{clearTimeout(timer);status(t)};
+  if(isPay())db.collection('rates').onSnapshot(s=>{rates={};s.docs.forEach(d=>{rates[d.id]=+(d.data().rate)||0});renderPay()},()=>{});
   db.collection('staff').onSnapshot(s=>{allStaff=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));applyRest();if(!s.metadata.fromCache)got('staff');renderSched()},fail('Data staf tidak bisa dimuat.'));
   db.doc('config/shifts').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)&&s.data().list.length)shifts=s.data().list;if(!$('#shForm').contains(document.activeElement)){shEdit=shifts.map(x=>({...x}));renderShiftForm()}renderSched()},()=>{});
   db.doc('config/info').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};if(!s.metadata.fromCache)got('cfg');renderCfg();renderSched()},()=>got('cfg'));
