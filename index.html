@@ -938,8 +938,22 @@ function makeDb(SB){
   const snapDoc=p=>({id:idOf(p),exists:cache.has(p),data:()=>cache.get(p),metadata:meta()});
   const notify=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
   const err=e=>({code:e&&(e.code==='42501'||/row-level|permission/i.test(e.message||''))?'invalid_argument':'unavailable',message:(e&&e.message)||''});
-  async function load(){const {data,error}=await SB.from('docs').select('path,data');if(error)throw err(error);
-    const s=JSON.stringify(data);if(ready&&s===sig)return;sig=s;cache.clear();data.forEach(r=>cache.set(r.path,r.data));ready=true;notify()}
+  // Ringan: saat buka hanya jadwal ~9 minggu terakhir; minggu lama diambil saat dibuka.
+  // Tiap 20 detik hanya mengambil data yang berubah; muat penuh tiap 5 menit.
+  const CUT=(()=>{const d=new Date();d.setDate(d.getDate()-63);return d.toISOString().slice(0,10)})();
+  let lastTs='',fullAt=0;const fetched=new Map();
+  const apply=rows=>{let ch=false;rows.forEach(r=>{if(JSON.stringify(cache.get(r.path))!==JSON.stringify(r.data)){cache.set(r.path,r.data);ch=true}if(r.updated_at&&r.updated_at>lastTs)lastTs=r.updated_at});return ch};
+  async function load(full){
+    if(!ready||full||!lastTs||Date.now()-fullAt>300000){
+      let r=await SB.from('docs').select('path,data,updated_at').or('col.neq.sched,data->>week.gte.'+CUT);
+      if(r.error)r=await SB.from('docs').select('path,data,updated_at');
+      if(r.error)throw err(r.error);
+      fullAt=Date.now();const s=JSON.stringify(r.data);if(ready&&s===sig)return;sig=s;
+      const old=[...cache.entries()].filter(([k,v])=>colOf(k)==='sched'&&((v||{}).week||'')<CUT);
+      cache.clear();old.forEach(([k,v])=>cache.set(k,v));lastTs='';apply(r.data);ready=true;notify();return}
+    const r=await SB.from('docs').select('path,data,updated_at').gt('updated_at',lastTs);if(r.error)throw err(r.error);
+    if(apply(r.data)){sig='';notify()}}
+  function ensureWeek(w){if(!w||w>=CUT)return Promise.resolve();if(!fetched.has(w))fetched.set(w,SB.from('docs').select('path,data,updated_at').eq('col','sched').eq('data->>week',w).then(r=>{if(!r.error&&apply(r.data))notify()}).catch(()=>{}));return fetched.get(w)}
   load().catch(e=>{console.error(e);status('Data belum bisa dimuat. Periksa koneksi internet.')});
   try{SB.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
     if(pl.eventType==='DELETE'){if(pl.old&&pl.old.path)cache.delete(pl.old.path)}else if(pl.new&&pl.new.path)cache.set(pl.new.path,pl.new.data);sig='';notify()}).subscribe()}catch(e){}
@@ -953,13 +967,14 @@ function makeDb(SB){
     onSnapshot:cb=>{const f=()=>{if(ready)cb(snapDoc(p))};subs.add(f);f();return()=>subs.delete(f)},
     collection:c=>col(p+'/'+c)}}
   function query(c,fl,ord,lim){
+    const oldWeek=()=>{const w=c==='sched'&&fl.find(x=>x[0]==='week'&&x[1]==='==');return w?ensureWeek(w[2]):Promise.resolve()};
     const run=()=>{let a=[...cache.keys()].filter(k=>colOf(k)===c).map(k=>({k,d:cache.get(k)||{}}));
       fl.forEach(([f,op,v])=>{a=a.filter(x=>{const y=x.d[f];return op==='=='?y===v:op==='!='?y!==v:op==='>='?y>=v:op==='<='?y<=v:op==='>'?y>v:op==='<'?y<v:op==='in'?v.includes(y):true})});
       if(ord)a.sort((x,y)=>{const u=x.d[ord[0]],w=y.d[ord[0]];const r=u<w?-1:u>w?1:0;return ord[1]==='desc'?-r:r});else a.sort((x,y)=>x.k<y.k?-1:1);
       if(lim)a=a.slice(0,lim);const docs=a.map(x=>snapDoc(x.k));return {docs,size:docs.length,empty:!docs.length,metadata:meta(),docChanges:()=>[]}};
     return {where:(f,op,v)=>query(c,[...fl,[f,op,v]],ord,lim),orderBy:(f,d)=>query(c,fl,[f,d||'asc'],lim),limit:n=>query(c,fl,ord,n),
-      get:async()=>{if(!ready)await load();return run()},
-      onSnapshot:cb=>{const f=()=>{if(ready)cb(run())};subs.add(f);f();return()=>subs.delete(f)}}}
+      get:async()=>{if(!ready)await load();await oldWeek();return run()},
+      onSnapshot:cb=>{oldWeek();const f=()=>{if(ready)cb(run())};subs.add(f);f();return()=>subs.delete(f)}}}
   function col(c){return {...query(c,[],null,0),path:c,doc:id=>doc(c+'/'+(id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)))),add:async d=>{const r=col(c).doc();await r.set(d);return r}}}
   return {doc,collection:col};
 }
