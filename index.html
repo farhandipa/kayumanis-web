@@ -184,7 +184,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
  #v-jadwal:not(.dayMode) #dayView{display:none}
  .toolbar{display:grid;grid-template-columns:1fr 1fr}
  .toolbar button{padding:0 8px}
- .toolbar .red,.toolbar .more{grid-column:1/-1}
+ .toolbar .more{grid-column:1/-1}
  .toolbar .more summary{justify-content:center}
  #v-jadwal .bar-top .row{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
  #toast{top:76px;bottom:auto}
@@ -202,6 +202,9 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
 #weekSum p:first-child{margin:4px 0 12px}
 @media(max-width:560px){.hb{grid-template-columns:64px minmax(0,1fr) 122px}}
 .payp,#waBox{margin:16px 0}
+#waBox .row{margin-top:12px}
+#waPrev{margin-bottom:0}
+@media(max-width:560px){#waBox .row button{flex:1 0 auto;padding:0 10px}}
 .payt{width:100%;border-collapse:collapse;margin-top:10px;font-size:var(--md)}
 .payt th,.payt td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
 .payt th{font-size:var(--sm);color:var(--mute)}
@@ -348,13 +351,16 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
       <div id="weekWarn"></div>
       <details class="panel fold"><summary><h3>Ringkasan minggu ini</h3></summary><div id="weekSum"></div></details>
     </div>
+    <div class="panel mgrOnly schedOnly" id="waBox" data-html2canvas-ignore>
+      <h3>Pesan untuk grup WhatsApp</h3>
+      <div class="row"><button class="red" id="copyText">Kirim ke grup WhatsApp</button><button class="ghost" id="copyOnly">Salin pesan</button></div>
+      <pre class="msg" id="waPrev"></pre>
+    </div>
     <div class="toolbar mgrOnly schedOnly" style="margin-top:14px" data-html2canvas-ignore>
-      <button class="red" id="copyText">Kirim ke grup WhatsApp</button>
       <button class="ghost" id="saveImg">Simpan gambar</button>
       <button class="ghost" id="copyPrev">Salin minggu lalu</button>
       <details class="more"><summary>Lainnya</summary><div><button class="ghost sm" id="clearWeek">Kosongkan minggu ini</button></div></details>
     </div>
-    <div class="panel" id="waBox" hidden data-html2canvas-ignore><h3>Teks untuk WhatsApp</h3><pre class="msg" id="waPrev"></pre></div>
     </div>
     <details class="panel fold payp" id="payBox" hidden></details>
     <div class="mgrOnly schedOnly">
@@ -507,7 +513,7 @@ const schedBody=o=>rest==='kayumanis'?o:{...o,rest};
 function applyRest(){staff=allStaff.filter(st=>restsOf(st).includes(rest))}
 function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos();renderSuppliers()}
 function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d)).some(q=>q.id===p.id)&&!out.includes(r))out.push(r)}));return out}
-function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();if(!$('#waBox').hidden)$('#waPrev').textContent=waText();$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
+function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
 function renderOther(){const box=$('#addOther');if(!box)return;if(myRests){box.innerHTML='';return}const o=allStaff.filter(x=>!restsOf(x).includes(rest));
   box.innerHTML=o.length?`<p class="muted" style="margin:0 0 6px">Tambah staf dari restoran lain ke ${esc(restOf(rest).short)}:</p><div class="chips">${o.map(x=>`<button type="button" class="ghost" data-addrest="${esc(x.id)}">+ ${esc(x.name)}</button>`).join('')}</div>`:''}
 const staffData=st=>{const {id,...d}=st;return d};
@@ -574,7 +580,7 @@ function renderSched(){
   const head=`<thead><tr><th>Staf</th>${DAYS.map((d,i)=>{const dt=addDays(week,i);const cl=baseShifts().filter(p=>isClosed(i,p.id));
     const inner=`${d}<br>${dt.getDate()}${cl.length?`<br><span class="closed">${dayClosed(i)?'Close':cl.map(p=>esc(p.name)).join(', ')+' tutup'}</span>`:''}`;
     return `<th class="${ymd(dt)===todayS?'today':''}">${canSched?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
-  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();renderDay();return}
+  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();renderDay();$('#waPrev').textContent=waText();return}
   const body=staff.map(st=>{const d=daysOf(st.id);const h=weekHours(st.id);
     return `<tr><td class="who">${canSched?`<button data-st="${esc(st.id)}"><b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span></button>`:`<b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span>`}</td>
     ${d.map((x,i)=>{const s=shiftById(x);const bg=cellStyle(st.id,i);const l=cellLabel(st.id,i);
@@ -583,7 +589,7 @@ function renderSched(){
     <td class="hrs ${h>(cfg.maxH||48)?'over':''}">${jamN(h)}</td></tr>`}).join('');
   const cov=`<tr class="cov"><td class="muted">Jumlah orang</td>${DAYS.map((_,i)=>`<td>${baseShifts().map(p=>isClosed(i,p.id)?`${esc(p.name)}: tutup`:`${esc(p.name)}: ${staff.filter(st=>worksPart(st.id,i,p.id)).length}`).join('<br>')}</td>`).join('')}<td></td></tr>`;
   $('#sched').innerHTML=head+'<tbody>'+body+cov+'</tbody>';
-  renderSum();renderToday();renderDay();
+  renderSum();renderToday();renderDay();$('#waPrev').textContent=waText();
 }
 
 /* HP: tampilan per hari, mulai dari hari ini */
@@ -746,12 +752,15 @@ $('#saveImg').onclick=async()=>{
   finally{btn.disabled=false;btn.textContent='Simpan gambar'}
 };
 $('#copyText').onclick=()=>{
-  const t=waText();$('#waPrev').textContent=t;let copied=Promise.resolve();
+  const t=waText();let copied=Promise.resolve();
   try{copied=navigator.clipboard.writeText(t)}catch(e){copied=Promise.reject(e)}
   const w=window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');if(w)try{w.opener=null}catch(e){}
-  $('#waBox').hidden=!!w;
   if(w){copied.catch(()=>{});toast('Pilih grup di WhatsApp, lalu kirim.');return}
-  copied.then(()=>toast('WhatsApp tidak terbuka. Jadwal sudah disalin, tempel di grup.')).catch(()=>toast('WhatsApp tidak terbuka. Salin teks di bawah.'));
+  copied.then(()=>toast('WhatsApp tidak terbuka. Jadwal sudah disalin, tempel di grup.')).catch(()=>toast('WhatsApp tidak terbuka. Tekan "Salin pesan".'));
+};
+$('#copyOnly').onclick=async()=>{
+  try{await navigator.clipboard.writeText(waText());toast('Pesan disalin. Tempel di grup WhatsApp.')}
+  catch(e){getSelection().selectAllChildren($('#waPrev'));toast('Tidak bisa menyalin otomatis. Teksnya sudah dipilih, salin manual.')}
 };
 /* staff form */
 function drawStRests(sel){const b=$('#stRests');if(b)b.innerHTML=visRests().map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
