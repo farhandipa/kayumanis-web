@@ -580,7 +580,7 @@ function renderSched(){
   const head=`<thead><tr><th>Staf</th>${DAYS.map((d,i)=>{const dt=addDays(week,i);const cl=baseShifts().filter(p=>isClosed(i,p.id));
     const inner=`${d}<br>${dt.getDate()}${cl.length?`<br><span class="closed">${dayClosed(i)?'Close':cl.map(p=>esc(p.name)).join(', ')+' tutup'}</span>`:''}`;
     return `<th class="${ymd(dt)===todayS?'today':''}">${canSched?`<button class="dayb" data-day="${i}" aria-label="Atur ${DAYSL[i]}">${inner}</button>`:inner}</th>`}).join('')}<th>Jam</th></tr></thead>`;
-  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();renderDay();$('#waPrev').textContent=waText();return}
+  if(!staff.length){$('#sched').innerHTML=head+`<tbody><tr><td colspan="9"><div class="empty"><h3>Belum ada staf</h3><p class="muted">${canSched?'Tambahkan staf lewat formulir di bawah, lalu isi shift mereka di tabel ini.':'Jadwal belum dibuat.'}</p></div></td></tr></tbody>`;renderSum();renderDay();showWa();return}
   const body=staff.map(st=>{const d=daysOf(st.id);const h=weekHours(st.id);
     return `<tr><td class="who">${canSched?`<button data-st="${esc(st.id)}"><b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span></button>`:`<b>${esc(st.name)}</b><span class="muted">${esc(st.role||'')}</span>`}</td>
     ${d.map((x,i)=>{const s=shiftById(x);const bg=cellStyle(st.id,i);const l=cellLabel(st.id,i);
@@ -589,7 +589,7 @@ function renderSched(){
     <td class="hrs ${h>(cfg.maxH||48)?'over':''}">${jamN(h)}</td></tr>`}).join('');
   const cov=`<tr class="cov"><td class="muted">Jumlah orang</td>${DAYS.map((_,i)=>`<td>${baseShifts().map(p=>isClosed(i,p.id)?`${esc(p.name)}: tutup`:`${esc(p.name)}: ${staff.filter(st=>worksPart(st.id,i,p.id)).length}`).join('<br>')}</td>`).join('')}<td></td></tr>`;
   $('#sched').innerHTML=head+'<tbody>'+body+cov+'</tbody>';
-  renderSum();renderToday();renderDay();$('#waPrev').textContent=waText();
+  renderSum();renderToday();renderDay();showWa();
 }
 
 /* HP: tampilan per hari, mulai dari hari ini */
@@ -715,24 +715,22 @@ $('#clearWeek').onclick=async()=>{
   clearArm=0;for(const id of Object.keys(sched)){await write(schedPath(id),()=>db.doc(schedPath(id)).delete()).catch(()=>{})}
   weekDoc={closed:{},list:{}};saveWeek().catch(()=>{});toast('Jadwal minggu ini dikosongkan.');
 };
+/* Pesan grup: per hari, lalu nama dikelompokkan menurut jam masuk. */
 function waText(){
-  const en=(d,o)=>d.toLocaleDateString('en-GB',o);const end=addDays(week,6);
-  const sh=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return 'Jam '+((h%12)||12)+(m?'.'+pad(m):'')};
-  const IC={siang:'\u2600',malam:'\u{1F319}'};
-  const sameM=week.getMonth()===end.getMonth();
-  const L=[`*JADWAL ${restOf(rest).wa}*`,`_${sameM?week.getDate():en(week,{day:'numeric',month:'short'})} \u2013 ${en(end,{day:'numeric',month:'short'})}_`];
-  let anyD=false;
-  DAYS.forEach((d,i)=>{const dt=addDays(week,i);L.push('',`*${d.toUpperCase()} ${dt.getDate()}*`);
-    baseShifts().forEach(p=>{const ic=IC[p.id]||'\u2022';
-      if(isClosed(i,p.id)){L.push(`${ic} ${p.name}: Close`);return}
-      const who=staff.filter(st=>worksPart(st.id,i,p.id)).map(st=>{const s=shiftById(daysOf(st.id)[i]);const dbl=!!(s&&s.parts);if(dbl)anyD=true;const t=startOf(st.id,i,p);return st.name+(t!==p.start?` (${sh(t)})`:'')});
-      L.push(`${ic} ${p.name}: ${who.length?who.join(', '):'\u2013'}`)});
-    const off=staff.filter(st=>!shiftById(daysOf(st.id)[i])).map(st=>st.name);
-  });
-  L.push('');
-  L.push('https://kayumanis-web.vercel.app');
+  const dm=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const IC={siang:'\u2600\uFE0F',malam:'\u{1F319}'};
+  const L=[`*JADWAL ${restOf(rest).wa}*`,`${dm(week)} \u2013 ${dm(addDays(week,6))}`];
+  DAYS.forEach((_,i)=>{L.push('',`*${DAYSL[i].toUpperCase()} ${dm(addDays(week,i)).toUpperCase()}*`);
+    if(dayClosed(i)){L.push('\u274C Close');return}
+    baseShifts().forEach(p=>{const head=`${IC[p.id]||'\u{1F552}'} *${p.name}*`;
+      if(isClosed(i,p.id)){L.push(`${head}: Close`);return}
+      const at=new Map();staff.filter(st=>worksPart(st.id,i,p.id)).forEach(st=>{const t=startOf(st.id,i,p);at.set(t,[...(at.get(t)||[]),st.name])});
+      if(!at.size){L.push(`${head}: belum ada`);return}
+      L.push(head);[...at].sort((a,b)=>a[0]<b[0]?-1:1).forEach(([t,n])=>L.push(`${jam(t)}: ${n.join(', ')}`))})});
+  L.push('','Lihat jadwal di website:','https://kayumanis-web.vercel.app');
   return L.join('\n');
 }
+const showWa=()=>{$('#waPrev').innerHTML=esc(waText()).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')};
 function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 $('#saveImg').onclick=async()=>{
   const btn=$('#saveImg'),area=$('#shotArea');btn.disabled=true;btn.textContent='Membuat gambar…';
@@ -760,7 +758,7 @@ $('#copyText').onclick=()=>{
 };
 $('#copyOnly').onclick=async()=>{
   try{await navigator.clipboard.writeText(waText());toast('Pesan disalin. Tempel di grup WhatsApp.')}
-  catch(e){getSelection().selectAllChildren($('#waPrev'));toast('Tidak bisa menyalin otomatis. Teksnya sudah dipilih, salin manual.')}
+  catch(e){$('#waPrev').textContent=waText();getSelection().selectAllChildren($('#waPrev'));toast('Tidak bisa menyalin otomatis. Teksnya sudah dipilih, salin manual.')}
 };
 /* staff form */
 function drawStRests(sel){const b=$('#stRests');if(b)b.innerHTML=visRests().map(r=>`<label><input type="checkbox" value="${r.id}" ${sel.includes(r.id)?'checked':''}> ${esc(r.short)}</label>`).join('')}
