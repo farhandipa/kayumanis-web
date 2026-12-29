@@ -193,6 +193,29 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
 #shotArea.shooting .rlabel{display:block;font-weight:600;color:var(--green)}
 #shotArea.shooting .sched td:first-child,#shotArea.shooting .sched th:first-child{position:static}
 
+/* announcement: right of the schedule when there is room, else a bar that opens it */
+#pesan{margin-bottom:20px}
+.psbar{width:100%;justify-content:space-between;text-align:left;gap:12px;background:var(--surf);color:var(--ink);border:1px solid var(--green);padding:8px 14px}
+.psbar:hover{background:var(--tint)}
+.psbar small{display:block;font-size:var(--xs);font-weight:400;color:var(--mute)}
+.psbar u{flex:none;color:var(--green);font-size:var(--sm);text-decoration:none}
+.pscard{display:none;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0000001f;padding:16px}
+.pshead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px -8px 4px 0;color:var(--mute);font-size:var(--sm)}
+.pstxt{font-size:var(--md);overflow-wrap:break-word}
+.pstxt p{margin-top:12px;white-space:pre-line}
+.pstxt h3{margin:0}
+#psDlg .dl{width:min(520px,100%)}
+#pesan .pstxt+.row,#psDlg .pstxt+.row{position:sticky;bottom:-20px;background:var(--surf);border-top:1px solid var(--line);margin:16px -20px -20px!important;padding:12px 20px}
+#pesan .pstxt+.row{bottom:-16px;margin:16px -16px -16px!important;padding:12px 16px}
+#psIsi{min-height:min(300px,40vh);resize:vertical}
+@media(min-width:1800px){
+ #pesan{position:fixed;z-index:3;top:88px;left:calc(50% + 640px);width:min(340px,calc(50% - 660px));margin:0}
+ #pesan.open .pscard{display:block;max-height:calc(100vh - 112px);overflow:auto;animation:psin .25s ease-out}
+ #pesan.open .psbar{display:none}
+}
+@keyframes psin{from{opacity:0;transform:translateX(24px)}}
+@media(prefers-reduced-motion:reduce){#pesan.open .pscard{animation:none}}
+
 /* weekly summary and wages */
 .hb{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 130px;gap:12px;align-items:center;margin:6px 0;font-size:var(--md)}
 .hb i{display:block;height:8px;background:var(--green)}
@@ -331,6 +354,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
   <!-- ===== JADWAL ===== -->
   <section id="v-jadwal" class="view dayMode">
     <div class="rtabs" id="restTabs" role="tablist" aria-label="Pilih restoran"></div>
+    <aside id="pesan" aria-label="Pengumuman" hidden></aside>
     <div class="today-box" id="todayBox" hidden></div>
     <div id="shotArea">
       <div class="rlabel" id="restLabel"></div>
@@ -468,6 +492,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #00000059}
 </div></main>
 <footer class="band"><div class="wrap"><span id="footName">Kayumanis</span></div></footer>
 <div class="ov" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="dl"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" style="margin-top:16px"><button class="red" id="dlgSave">Simpan</button><button class="ghost" id="dlgCancel">Batal</button></div></div></div>
+<div class="ov" id="psDlg" hidden role="dialog" aria-modal="true" aria-label="Pengumuman"><div class="dl"></div></div>
 <div class="ov" id="ask" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText"><div class="dl"><h3 id="askTitle"></h3><p id="askText" style="margin:0"></p><div class="row" style="margin-top:16px"><button type="button" class="red" id="askYes"></button><button type="button" class="ghost" id="askNo"></button></div></div></div>
 <div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><form class="dl" id="lgForm"><h3 id="lgT">Masuk sebagai manajer</h3><p class="muted" style="margin:0">Staf tidak perlu masuk untuk melihat jadwal.</p><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required><p id="lgErr" class="warnt" style="margin-top:8px"></p><div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -529,7 +554,7 @@ function route(){
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();renderPesan()});
 function applyRole(){$('nav').hidden=!canMgr;$$('nav a[data-v="pengaturan"]').forEach(a=>{if(myRests)a.classList.add('hideR')});$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
 
 /* ---------- writes: one at a time per doc ---------- */
@@ -653,6 +678,66 @@ const dlg=$('#dlg');let dCtx=null;
 const closeDlg=()=>{dlg.hidden=true;dCtx=null};
 $('#dlgCancel').onclick=closeDlg;dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden)closeDlg()});
+/* ---------- pengumuman: ditulis manajer penuh, tampil untuk semua orang di semua restoran ---------- */
+/* Pengumuman pertama. Dipakai sampai ada yang disimpan atau dihapus lewat website (config/pesan). */
+const PESAN0={at:1,title:'Perubahan Jadwal Operasional dan Libur',text:`Dear Team,
+
+Sehubungan dengan adanya perubahan kondisi di luar perkiraan, yaitu BC belum mendapatkan izin untuk buka, berikut penyesuaian jadwal kita:
+
+*Jadwal buka*
+DVJ KM tetap buka pada Kamis, 31 Desember 2026 dan Jumat, 1 Januari 2027. Sebelumnya kita berencana tutup karena BC diperkirakan sudah buka dan untuk mengantisipasi keramaian di sana.
+
+*Jadwal libur*
+Libur digeser ke Senin–Selasa, 4–5 Januari 2027 (full day).
+
+*Staff party*
+Hari/tanggal: Senin, 4 Januari 2027
+Waktu: 09.30
+Tempat: Sederhana
+Acara: kumpul dan ngobrol santai, dilanjutkan makan siang bersama, lalu selesai
+
+Mohon konfirmasi kehadiran (RSVP) kepada Farhan atau Demas untuk keperluan booking tempat.
+
+*Tim Konten*
+Mohon posting story jadwal buka DVJ KM setiap hari berturut-turut sampai tanggal 1 Januari.
+
+Terima kasih atas pengertian dan kerja samanya.`};
+let pesan=null,psSeen=0,psMode='';
+try{psSeen=+localStorage.getItem('kmPesan')||0}catch(e){}
+const canPesan=()=>canSched&&!myRests,psWide=()=>matchMedia('(min-width:1800px)').matches,psOn=()=>!!pesan&&!!(pesan.title||pesan.text);
+const psRead=()=>{psSeen=pesan.at;try{localStorage.setItem('kmPesan',psSeen)}catch(e){}};
+const psBody=()=>`<div class="pstxt">${pesan.title?`<h3>${esc(pesan.title)}</h3>`:''}${esc(pesan.text).split(/\n\s*\n/).filter(x=>x.trim()).map(x=>`<p>${x.trim().replace(/\*([^*\n]+)\*/g,'<b>$1</b>')}</p>`).join('')}</div>`;
+const psBtns=()=>canPesan()?'<div class="row" style="margin-top:16px"><button type="button" class="ghost sm" data-ps="edit">Ubah</button><button type="button" class="ghost sm" data-ps="del">Hapus</button></div>':'';
+function renderPesan(){const b=$('#pesan');if(!pesan||(!psOn()&&!canPesan())){b.hidden=true;return}
+  b.hidden=false;const on=psOn();b.classList.toggle('open',on&&psSeen!==pesan.at);
+  const h=on?`<button type="button" class="psbar" data-ps="open"><span><small>Pengumuman</small>${esc(pesan.title||pesan.text.split('\n')[0].slice(0,80))}</span><u>Baca</u></button><div class="pscard"><div class="pshead">Pengumuman<button type="button" class="ghost sm" data-ps="hide">Tutup</button></div>${psBody()}${psBtns()}</div>`
+   :'<button type="button" class="ghost sm" data-ps="edit">Tulis pengumuman</button>';
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
+  // Layar tanpa ruang di kanan: muncul sekali untuk tiap pengumuman baru, lalu tinggal baris di atas jadwal.
+  if(on&&psSeen!==pesan.at&&!psWide()&&!psMode&&!askDone&&$('#dlg').hidden&&$('#login').hidden&&$('#v-jadwal').classList.contains('on'))psView()}
+const psShut=()=>{$('#psDlg').hidden=true;psMode='';renderPesan()};
+function psView(){psMode='view';$('#psDlg .dl').innerHTML=`${psBody()}<div class="row" style="margin-top:20px"><button type="button" class="red" data-ps="ok">Mengerti</button>${canPesan()?'<button type="button" class="ghost" data-ps="edit">Ubah</button><button type="button" class="ghost" data-ps="del">Hapus</button>':''}</div>`;
+  $('#psDlg').hidden=false;$('#psDlg .dl').scrollTop=0;$('#psDlg .red').focus({preventScroll:true})}
+function psEdit(){psMode='edit';$('#psDlg .dl').innerHTML=`<form id="psForm"><h3>${psOn()?'Ubah pengumuman':'Tulis pengumuman'}</h3><p class="muted">Tampil untuk semua orang yang membuka jadwal, di semua restoran.</p><label for="psJudul">Judul</label><input id="psJudul" maxlength="100" required><label for="psIsi">Isi pesan</label><textarea id="psIsi" maxlength="4000" required></textarea><p class="muted" style="margin-top:4px">Untuk huruf tebal, tulis *seperti ini*.</p><div class="row" style="margin-top:16px"><button class="red" type="submit">Simpan dan tampilkan</button><button type="button" class="ghost" data-ps="cancel">Batal</button></div></form>`;
+  $('#psJudul').value=pesan.title||'';$('#psIsi').value=pesan.text||'';$('#psDlg').hidden=false;$('#psDlg .dl').scrollTop=0;$('#psJudul').focus({preventScroll:true})}
+const psClean=t=>t.replace(/\r/g,'').replace(/^[ \t]*>[ \t]?/gm,'').replace(/\*\*/g,'*').trim();
+const psSave=d=>write('config/pesan',()=>db.doc('config/pesan').set(d));
+async function psClose(){if(psMode==='view'){psRead();psShut();return}
+  if(psMode==='edit'&&($('#psJudul').value!==(pesan.title||'')||$('#psIsi').value!==(pesan.text||''))&&!await ask('Buang tulisan ini?','Pengumuman yang kamu tulis belum disimpan.','Ya, buang','Lanjut menulis'))return;
+  psShut()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b){if(e.target===$('#psDlg')&&psMode==='view')psClose();return}
+  const a=b.dataset.ps;
+  if(a==='open'){if(psWide()){psSeen=0;renderPesan();$('#pesan [data-ps=hide]').focus()}else psView()}
+  if(a==='hide'){psRead();renderPesan();$('#pesan .psbar').focus()}
+  if(a==='ok'||a==='cancel')psClose();
+  if(a==='edit')psEdit();
+  if(a==='del'&&await ask('Hapus pengumuman ini?','Pengumuman hilang dari layar semua orang dan tidak bisa dikembalikan.','Ya, hapus','Tidak jadi'))psSave({title:'',text:'',at:Date.now()}).then(()=>{psShut();toast('Pengumuman dihapus.')}).catch(()=>{})});
+$('#psDlg').addEventListener('submit',e=>{e.preventDefault();const d={title:psClean($('#psJudul').value).replace(/\*/g,''),text:psClean($('#psIsi').value),at:Date.now()};
+  if(!d.title||!d.text){toast('Isi judul dan pesannya dulu.');return}
+  const b=$('#psForm .red');b.disabled=true;
+  psSave(d).then(()=>{if(!psWide())psRead();psShut();toast('Pengumuman sudah tampil.')}).catch(()=>{b.disabled=false})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&psMode&&!askDone){e.stopImmediatePropagation();psClose()}});
+matchMedia('(min-width:1800px)').addEventListener('change',()=>renderPesan());
 /* tanya dulu sebelum langkah yang tidak bisa diurungkan */
 let askDone=null;
 function ask(title,text,yes,no){if(askDone)askDone(false);const from=document.activeElement;$('#askTitle').textContent=title;$('#askText').textContent=text;$('#askYes').textContent=yes;$('#askNo').textContent=no;$('#ask').hidden=false;$('#askNo').focus();
@@ -1013,6 +1098,7 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   db.collection('staff').onSnapshot(s=>{allStaff=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));applyRest();if(!s.metadata.fromCache)got('staff');renderSched()},fail('Data staf tidak bisa dimuat.'));
   db.doc('config/shifts').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)&&s.data().list.length)shifts=s.data().list;if(!$('#shForm').contains(document.activeElement)){shEdit=shifts.map(x=>({...x}));renderShiftForm()}renderSched()},()=>{});
   db.doc('config/info').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};if(!s.metadata.fromCache)got('cfg');renderCfg();renderSched()},()=>got('cfg'));
+  db.doc('config/pesan').onSnapshot(s=>{if(s.metadata.fromCache)return;pesan=s.exists?{title:'',text:'',at:1,...s.data()}:PESAN0;if(psMode!=='edit')renderPesan()},()=>{});
   subSched();
   if(canMgr){
     db.collection('suppliers').onSnapshot(s=>{suppliers=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));if(!s.metadata.fromCache)got('sup');renderSuppliers();renderPos()},fail('Data supplier tidak bisa dimuat.'));
