@@ -337,9 +337,15 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 .ck3 .on[data-ck=ok]{background:#c9f2d8;color:var(--deep)}
 .ck3 .on[data-ck=df]{background:#ffe3a3;color:#3d2a00}
 .ck3 .on[data-ck=no]{background:#ffb3aa;color:#4a0d06}
-.ckq{display:flex;align-items:center;gap:8px;margin:8px 0 0}
-.ckq input{width:110px;text-align:center}
-.ckf{position:sticky;bottom:0;background:var(--solid);border-top:1px solid var(--line);padding:12px 0 20px}
+.ckq{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;font-size:var(--sm)}
+.ckq .qty{width:200px}
+.ckq .qty input,.ckq .qty button{min-height:48px}
+.cki .chips{margin:4px 0 0;gap:6px}
+.cki .chips button{font-size:var(--sm);padding:0 12px}
+.cki .chips+input{margin-top:8px}
+.ckw{margin:10px 0 0;font-size:var(--sm);font-weight:600}
+.poi small{display:block;font-size:var(--sm);color:var(--mute);overflow-wrap:anywhere}
+.ckf{flex-wrap:nowrap;position:sticky;bottom:0;background:var(--solid);border-top:1px solid var(--line);padding:12px 0 20px}
 .ckf .red{flex:1 1 auto;min-height:48px}
 #msgBox{border:2px solid var(--green);margin-bottom:20px}
 
@@ -519,7 +525,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 <footer class="band"><div class="wrap"><span id="footName">Kayumanis</span></div></footer>
 <div class="ov" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="dl"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" style="margin-top:16px"><button class="red" id="dlgSave">Simpan</button><button class="ghost" id="dlgCancel">Batal</button></div></div></div>
 <div class="ov" id="psDlg" hidden role="dialog" aria-modal="true" aria-label="Pengumuman"><div class="dl"></div></div>
-<div class="ov" id="cek" hidden role="dialog" aria-modal="true" aria-labelledby="cekT"><div class="dl"><h3 id="cekT">Cek barang datang</h3><p class="muted" id="cekSub"></p><div class="row" style="margin:12px 0"><button type="button" class="ghost sm" id="cekAll">Sisanya lengkap</button><span class="muted" id="cekN" aria-live="polite"></span></div><div id="cekList"></div><div class="row ckf"><button type="button" class="red" id="cekSave">Simpan hasil cek</button><button type="button" class="ghost" id="cekNo">Batal</button></div></div></div>
+<div class="ov" id="cek" hidden role="dialog" aria-modal="true" aria-labelledby="cekT"><div class="dl"><h3 id="cekT">Cek barang datang</h3><p class="muted" id="cekSub"></p><p style="margin:8px 0 12px">Klik barang yang kurang atau tidak datang saja, lalu simpan.</p><div id="cekList"></div><div class="row ckf"><button type="button" class="red" id="cekSave"></button><button type="button" class="ghost" id="cekNo">Batal</button></div></div></div>
 <div class="ov" id="ask" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText"><div class="dl"><h3 id="askTitle"></h3><p id="askText" style="margin:0"></p><div class="row" style="margin-top:16px"><button type="button" class="red" id="askYes"></button><button type="button" class="ghost" id="askNo"></button></div></div></div>
 <div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><form class="dl" id="lgForm"><h3 id="lgT">Masuk sebagai manajer</h3><p class="muted" style="margin:0">Staf tidak perlu masuk untuk melihat jadwal.</p><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required><p id="lgErr" class="warnt" style="margin-top:8px"></p><div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -993,32 +999,37 @@ const isCek=i=>typeof i.got==='number';
 const isShort=p=>p.status===2&&(p.items||[]).some(i=>isCek(i)&&i.got<+i.qty);
 const gotNote=i=>{if(!isCek(i))return '';const d=num(i.got-i.qty);return i.got===0?'Tidak datang':d<0?`Kurang ${-d} ${i.unit}`:d>0?`Lebih ${d} ${i.unit}`:''};
 const poPill=p=>{const it=p.items||[];if(p.status!==2||!isShort(p))return [p.status,POST[p.status]];return it.every(i=>i.got===0)?[4,'Tidak datang']:[1,'Datang sebagian']};
+const WHY=['Stok habis','Dikirim besok','Lupa dikirim','Rusak'];
 let cek=null;
 const cekVal=(m,i)=>m.k==='ok'?+i.qty:m.k==='no'?0:m.k==='df'&&m.v!==''&&+m.v>=0?+m.v:null;
-const cekSig=p=>JSON.stringify((p.items||[]).map(i=>[i.name,i.unit,i.qty,i.got]));
+const cekSig=p=>JSON.stringify((p.items||[]).map(i=>[i.name,i.unit,i.qty,i.got,i.why||'']));
 function openCek(id){const p=pos.find(x=>x.id===id);if(!p||(p.status!==1&&p.status!==2))return;
-  const items=p.items||[];cek={id,items,sig:cekSig(p),dirty:false,from:document.activeElement,m:items.map(i=>!isCek(i)?{k:'',v:''}:i.got===+i.qty?{k:'ok',v:''}:i.got===0?{k:'no',v:''}:{k:'df',v:String(i.got)})};
+  const items=p.items||[];cek={id,items,sig:cekSig(p),dirty:false,from:document.activeElement,m:items.map(i=>({k:!isCek(i)||i.got===+i.qty?'ok':i.got===0?'no':'df',v:isCek(i)&&i.got!==0&&i.got!==+i.qty?String(i.got):'',w:i.why||'',o:!!i.why&&!WHY.includes(i.why)}))};
   $('#cekSub').textContent=`${p.supName}, ${restOf(p.rest||'kayumanis').short}${p.deliver?' · Kirim '+fmtD(parse(p.deliver)):''}`;
   drawCek();$('#cek').hidden=false;$('#cek .dl').scrollTop=0;$('#cekList button')?.focus({preventScroll:true})}
-const cekCount=()=>{const n=cek.items.filter((i,k)=>cekVal(cek.m[k],i)!==null).length,t=cek.items.length;$('#cekN').textContent=`${n} dari ${t} barang sudah dicek`;$('#cekAll').disabled=cek.m.every(m=>m.k)};
+const cekCount=()=>{const n=cek.m.filter((m,k)=>m.k==='no'||(m.k==='df'&&!(cekVal(m,cek.items[k])>=+cek.items[k].qty))).length;$('#cekSave').textContent=n?`Simpan, ${n} bermasalah`:'Simpan, semua lengkap'};
 function drawCek(){
   $('#cekList').innerHTML=cek.items.map((i,k)=>{const m=cek.m[k];return `<div class="cki" data-k="${k}"><div><b>${esc(i.name)}</b><span>Order ${esc(i.qty)} ${esc(i.unit)}</span></div>
-   <div class="ck3" role="group" aria-label="${esc(i.name)}">${[['ok','Lengkap'],['df','Beda jumlah'],['no','Tidak datang']].map(([v,n])=>`<button type="button" data-ck="${v}" aria-pressed="${m.k===v}" class="${m.k===v?'on':''}">${n}</button>`).join('')}</div>
-   ${m.k==='df'?`<label class="ckq">Yang datang <input type="number" min="0" step="any" inputmode="decimal" value="${esc(m.v)}"> ${esc(i.unit)}</label>`:''}</div>`}).join('');cekCount()}
+   <div class="ck3" role="group" aria-label="${esc(i.name)}">${[['ok','Lengkap'],['df','Kurang'],['no','Tidak datang']].map(([v,n])=>`<button type="button" data-ck="${v}" aria-pressed="${m.k===v}" class="${m.k===v?'on':''}">${n}</button>`).join('')}</div>
+   ${m.k==='df'?`<div class="ckq"><span>Datang</span><div class="qty"><button type="button" data-cq="-1" aria-label="Kurangi">−</button><input type="number" min="0" step="any" inputmode="decimal" aria-label="Jumlah ${esc(i.name)} yang datang" value="${esc(m.v)}"><button type="button" data-cq="1" aria-label="Tambah">+</button></div><span>${esc(i.unit)}</span></div>`:''}
+   ${m.k!=='ok'?`<p class="ckw">Kenapa?</p><div class="chips">${WHY.map(w=>`<button type="button" data-cw="${w}" aria-pressed="${!m.o&&m.w===w}" class="${!m.o&&m.w===w?'on':''}">${w}</button>`).join('')}<button type="button" data-cw="" aria-pressed="${m.o}" class="${m.o?'on':''}">Lainnya</button></div>${m.o?`<input data-why maxlength="120" aria-label="Alasan lain" value="${esc(m.w)}" placeholder="Tulis alasannya">`:''}`:''}</div>`}).join('');cekCount()}
 const cekShut=()=>{const f=cek&&cek.from;cek=null;$('#cek').hidden=true;if(f&&f.isConnected)f.focus({preventScroll:true})};
 async function cekClose(){if(!cek.dirty||await ask('Tutup tanpa menyimpan?','Hasil cek barang ini belum disimpan dan akan hilang.','Ya, tutup','Lanjut cek'))cekShut()}
-$('#cekList').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const k=+b.closest('.cki').dataset.k,v=b.dataset.ck;cek.m[k].k=v;cek.dirty=true;drawCek();
-  const row=$(`#cekList [data-k="${k}"]`);(v==='df'?row.querySelector('input'):row.querySelector('.on')).focus({preventScroll:v!=='df'})});
-$('#cekList').addEventListener('input',e=>{cek.m[+e.target.closest('.cki').dataset.k].v=e.target.value;cek.dirty=true;cekCount()});
-$('#cekAll').onclick=()=>{cek.m.forEach(m=>{if(!m.k)m.k='ok'});cek.dirty=true;drawCek()};
+$('#cekList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=+b.closest('.cki').dataset.k,m=cek.m[k],d=b.dataset;let foc;
+  if(d.ck){m.k=d.ck;foc=`[data-ck=${d.ck}]`}
+  else if(d.cq){m.v=String(Math.max(0,num((m.v===''?+cek.items[k].qty:+m.v)+ +d.cq)));foc=`[data-cq="${d.cq}"]`}
+  else if(d.cw){const off=!m.o&&m.w===d.cw;m.w=off?'':d.cw;m.o=false;foc=`[data-cw="${d.cw}"]`}
+  else{m.o=!m.o;m.w='';foc=m.o?'[data-why]':'[data-cw=""]'}
+  cek.dirty=true;drawCek();$(`#cekList [data-k="${k}"]`).querySelector(foc).focus({preventScroll:foc!=='[data-why]'})});
+$('#cekList').addEventListener('input',e=>{cek.m[+e.target.closest('.cki').dataset.k][e.target.dataset.why!=null?'w':'v']=e.target.value;cek.dirty=true;cekCount()});
 $('#cekNo').onclick=()=>cekClose();
 $('#cek').addEventListener('click',e=>{if(e.target===$('#cek'))cekClose()});
 $('#cekSave').onclick=()=>{
   const got=cek.items.map((i,k)=>cekVal(cek.m[k],i)),miss=got.indexOf(null);
-  if(miss>=0){const row=$(`#cekList [data-k="${miss}"]`);row.scrollIntoView({block:'center'});(row.querySelector('input')||row.querySelector('button')).focus({preventScroll:true});toast(cek.m[miss].k==='df'?`Isi jumlah ${cek.items[miss].name} yang datang.`:`${cek.items[miss].name} belum dicek.`);return}
+  if(miss>=0){const row=$(`#cekList [data-k="${miss}"]`);row.scrollIntoView({block:'center'});row.querySelector('input').focus({preventScroll:true});toast(`Isi jumlah ${cek.items[miss].name} yang datang.`);return}
   const id=cek.id,p=pos.find(x=>x.id===id);
   if(!p||p.status===3||p.status===0||cekSig(p)!==cek.sig){toast('Order ini baru saja diubah orang lain. Buka lagi cek barangnya.');cekShut();return}
-  const items=p.items.map((i,k)=>({...i,got:got[k]})),n=items.filter(i=>i.got<+i.qty).length;$('#cekSave').disabled=true;
+  const items=p.items.map((i,k)=>({...i,got:got[k],why:got[k]===+i.qty?'':cek.m[k].w.trim()})),n=items.filter(i=>i.got<+i.qty).length;$('#cekSave').disabled=true;
   write('po/'+id,()=>db.doc('po/'+id).update({status:2,recv:p.recv||Date.now(),items})).then(()=>{cekShut();toast(n?`Tersimpan. ${n} barang kurang atau tidak datang.`:'Tersimpan. Semua barang lengkap.')}).catch(()=>{}).finally(()=>{$('#cekSave').disabled=false})};
 function renderPos(){
   const now=new Date(),mk=now.getFullYear()+'-'+pad(now.getMonth()+1);
@@ -1033,7 +1044,7 @@ function renderPos(){
   const list=rpos.filter(p=>poFilter==='semua'||(poFilter==='aktif'?p.status<2:poFilter==='kurang'?isShort(p):String(p.status)===poFilter)).sort((a,b)=>b.created-a.created);
   $('#poList').innerHTML=list.length?`<div class="pocards">${list.slice(0,100).map(p=>{const it=p.items||[],lateP=p.status===1&&p.deliver&&p.deliver<todayS,[pc,pn]=poPill(p),old=p.status===2&&!it.some(isCek);return `<article class="poc${lateP?' late':''}">
    <header><div><b>${esc(p.supName)}</b><span>Kirim: <strong>${p.deliver?fmtD(parse(p.deliver)):'–'}</strong>${lateP?' · <em>Terlambat</em>':''}</span><span class="muted">Dibuat ${p.day?fmtD(parse(p.day)):''} · ${it.length} barang</span>${p.status===2&&p.recv?`<span class="muted">Datang ${fmtD(new Date(p.recv))}${old?' · belum dicek per barang':''}</span>`:''}</div><span class="pill p${pc}">${pn}</span></header>
-   <ol class="poi">${it.map(i=>{const g=p.status===2?gotNote(i):'';return `<li${g?` class="${i.got===0?'no':'df'}"`:''}><span>${esc(i.name)}${g?`<em>${esc(g)}</em>`:''}</span><b>${g?esc(i.got)+' dari ':''}${esc(i.qty)} ${esc(i.unit)}</b></li>`}).join('')}</ol>${p.note?`<p class="muted" style="margin:8px 0 0">Catatan: ${esc(p.note)}</p>`:''}
+   <ol class="poi">${it.map(i=>{const g=p.status===2?gotNote(i):'';return `<li${g?` class="${i.got===0?'no':'df'}"`:''}><span>${esc(i.name)}${g?`<em>${esc(g)}</em>${i.why?`<small>Alasan: ${esc(i.why)}</small>`:''}`:''}</span><b>${g?esc(i.got)+' dari ':''}${esc(i.qty)} ${esc(i.unit)}</b></li>`}).join('')}</ol>${p.note?`<p class="muted" style="margin:8px 0 0">Catatan: ${esc(p.note)}</p>`:''}
    <div class="poa">${p.status===0?`<button class="red" data-post="${esc(p.id)}" data-to="1">Tandai dipesan</button>`:''}${p.status===1?`<button class="red" data-cek="${esc(p.id)}">Cek barang datang</button>`:''}${p.status===2?`<button class="ghost" data-cek="${esc(p.id)}">${old?'Cek per barang':'Ubah hasil cek'}</button>`:''}<button class="ghost" data-msg="${esc(p.id)}">Pesan WA</button>${p.status<2?`<button class="ghost" data-poedit="${esc(p.id)}">Ubah</button><button class="ghost" data-post="${esc(p.id)}" data-to="3">Batal</button>`:''}</div></article>`}).join('')}</div>`
    :`<div class="empty"><h3>Belum ada order di sini</h3><p class="muted">${suppliers.length?'Buat order baru di menu Order baru.':'Tambahkan supplier dulu di halaman Supplier.'}</p></div>`;
   if(selPo)showMsg();
