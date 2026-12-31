@@ -108,7 +108,7 @@ pre.msg{white-space:pre-wrap;background:#00000040;border-radius:var(--r);padding
 .rtabs button small{font-weight:400;font-size:var(--xs)}
 .rtabs button:hover{color:var(--ink)}
 .rtabs button.on{color:var(--green);border-color:var(--green)}
-#v-pesanan .rtabs small,#v-daftar .rtabs small,#v-supplier .rtabs small{display:none}
+#v-pesanan .rtabs small,#v-daftar .rtabs small,#v-supplier .rtabs small,#v-pengaturan .rtabs small{display:none}
 @media(max-width:560px){.rtabs{gap:0;justify-content:space-between}.rtabs button{font-size:var(--md);flex-direction:column;gap:0;min-height:58px}}
 main .view>.rtabs[hidden]+*{margin-top:24px}
 
@@ -514,15 +514,16 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 
   <!-- ===== PENGATURAN ===== -->
   <section id="v-pengaturan" class="view">
+    <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
     <div class="grid2">
       <form class="panel" id="cfgForm">
-        <h3>Restoran</h3>
+        <h3 id="cfgHead">Restoran</h3>
         <label for="cName">Nama restoran</label><input id="cName" maxlength="60">
         <label for="cMax">Batas jam kerja per minggu</label><input id="cMax" type="number" min="1" max="100">
         <div style="margin-top:12px"><button class="red" type="submit">Simpan</button></div>
       </form>
       <form class="panel" id="shForm">
-        <h3>Jenis shift</h3>
+        <h3 id="shHead">Jenis shift</h3>
         <p class="muted" style="margin:0">Nama, jam mulai, jam selesai. Shift yang melewati tengah malam juga bisa.</p>
         <div id="shRows" class="lines" style="margin-top:8px"></div>
         <div class="row" style="margin-top:10px"><button type="button" class="ghost sm" id="shAdd">+ Shift</button><button class="red" type="submit">Simpan shift</button></div>
@@ -576,15 +577,27 @@ const rpre=()=>rest==='kayumanis'?'':rest+'-';
 const schedPath=st=>'sched/'+rpre()+wk()+'_'+st;
 const weekPath=()=>'weeks/'+rpre()+wk();
 const schedBody=o=>rest==='kayumanis'?o:{...o,rest};
-function applyRest(){staff=allStaff.filter(st=>restsOf(st).includes(rest))}
-function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();renderPos();renderSuppliers()}
-function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d)).some(q=>q.id===p.id)&&!out.includes(r))out.push(r)}));return out}
-function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();$('#restLabel').textContent=restOf(rest).name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
+/* Pengaturan per restoran: config/info dan config/shifts untuk Kayumanis, config/info-{id} dan config/shifts-{id} untuk yang lain.
+   Restoran yang belum punya pengaturan sendiri memakai batas jam dan shift Kayumanis. */
+let confs={},confReady=false,cfgDirty=false,shDirty=false;
+const confKey=(k,r)=>r==='kayumanis'?k:k+'-'+r;
+const cfgOf=r=>({name:restOf(r).name,maxH:(confs.info||{}).maxH||48,...confs[confKey('info',r)]});
+const shiftsOf=r=>[confs[confKey('shifts',r)],confs.shifts].map(c=>c&&c.list).find(l=>Array.isArray(l)&&l.length)||DEF_SHIFTS;
+function applyConf(){cfg=cfgOf(rest);shifts=shiftsOf(rest)}
+/* Sebelum Kayumanis diubah, restoran yang masih ikut Kayumanis disalin dulu supaya tidak ikut berubah. */
+async function saveConf(k,d){const r=rest,put=(id,v)=>write('config/'+id,()=>db.doc('config/'+id).set(v));
+  if(!confReady){toast('Data belum selesai dimuat, coba lagi.');throw 0}
+  if(r==='kayumanis')for(const o of RESTS){const id=confKey(k,o.id);if(o.id!==r&&!confs[id])await put(id,k==='info'?cfgOf(o.id):{list:shiftsOf(o.id)})}
+  await put(confKey(k,r),d);toast((k==='info'?'Pengaturan ':'Jenis shift ')+restOf(r).short+' disimpan.')}
+function applyRest(){applyConf();staff=allStaff.filter(st=>restsOf(st).includes(rest))}
+function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;cfgDirty=shDirty=false;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();resetShiftForm();renderPos();renderSuppliers()}
+function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d,shiftsOf(r.id)),shiftsOf(r.id)).some(q=>overlap(p,q))&&!out.includes(r))out.push(r)}));return out}
+function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();$('#restLabel').textContent=cfg.name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
 function renderOther(){const box=$('#addOther');if(!box)return;if(myRests){box.innerHTML='';return}const o=allStaff.filter(x=>!restsOf(x).includes(rest));
   box.innerHTML=o.length?`<p class="muted" style="margin:0 0 6px">Tambah staf dari restoran lain ke ${esc(restOf(rest).short)}:</p><div class="chips">${o.map(x=>`<button type="button" class="ghost" data-addrest="${esc(x.id)}">+ ${esc(x.name)}</button>`).join('')}</div>`:''}
 const staffData=st=>{const {id,...d}=st;return d};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rest],[data-addrest]');if(!b)return;
-  if(b.dataset.rest){const r=b.dataset.rest;if(r===rest)return;okDrop('Pindah ke '+restOf(r).short+'?','Ya, pindah').then(y=>{if(y){setRest(r);poReset()}});return}
+  if(b.dataset.rest){const r=b.dataset.rest;if(r===rest)return;okDrop('Pindah ke '+restOf(r).short+'?','Ya, pindah').then(y=>y&&(cfgDirty||shDirty)?ask('Pindah ke '+restOf(r).short+'?',`Perubahan pengaturan ${restOf(rest).short} belum disimpan dan akan hilang.`,'Ya, pindah','Tidak jadi'):y).then(y=>{if(y){setRest(r);poReset()}});return}
   const st=allStaff.find(x=>x.id===b.dataset.addrest);if(!st)return;const d={...staffData(st),rests:[...restsOf(st),rest]};
   write('staff/'+st.id,()=>db.doc('staff/'+st.id).set(d)).then(()=>toast(st.name+' ditambahkan ke '+restOf(rest).short)).catch(()=>{})});
 
@@ -604,16 +617,17 @@ function write(path,fn){const p=(q[path]||Promise.resolve()).then(fn).catch(e=>{
 
 /* ---------- schedule ---------- */
 const wk=()=>ymd(week);
-const shiftById=id=>shifts.find(s=>s.id===id);
+const shiftById=(id,list=shifts)=>list.find(s=>s.id===id);
 const SCOL={siang:['#ffc84a','#3d2a00'],malam:['#34508f','#fff'],double:['#b9446a','#fff']};
 const OFFC=['#e3f1e9','#3b6652'],HOLC=['#fadfea','#8a1c5a'],CLOSEC=['#59645e','#fff'];
 const paint=c=>`background:${c[0]};color:${c[1]}`;
 const colorOf=id=>{if(SCOL[id])return SCOL[id][0];const i=shifts.findIndex(s=>s.id===id);return PCOL[(i<0?0:i)%PCOL.length]};
 const inkOf=id=>SCOL[id]?SCOL[id][1]:'#fff';
 const baseShifts=()=>shifts.filter(s=>!Array.isArray(s.parts));
-const partsOf=s=>!s?[]:Array.isArray(s.parts)?s.parts.map(shiftById).filter(Boolean):[s];
+const partsOf=(s,list=shifts)=>!s?[]:Array.isArray(s.parts)?s.parts.map(id=>shiftById(id,list)).filter(Boolean):[s];
 const mins=t=>{const [h,mi]=(t||'0:0').split(':').map(Number);return h*60+(mi||0)};
 const span=(a,b)=>{let d=mins(b)-mins(a);if(d<=0)d+=1440;return d/60};
+const overlap=(a,b)=>{const s=mins(a.start),u=mins(b.start);return s<u+span(b.start,b.end)*60&&u<s+span(a.start,a.end)*60};
 const jam=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return 'Jam '+((h%12)||12)+(m?'.'+pad(m):'')};
 let weekDoc={closed:{},list:{}};
 function daysOf(stId){return (sched[stId]&&Array.isArray(sched[stId].days)?sched[stId].days:[]).concat(Array(7).fill('')).slice(0,7)}
@@ -1066,7 +1080,7 @@ function renderPos(){
 function poText(p){
   const s=suppliers.find(x=>x.id===p.sup)||{};
   const dl=p.deliver?parse(p.deliver).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';
-  return [`Hi ${s.contact||s.name||''},`,`This is ${restOf(p.rest||'kayumanis').name}. We would like to order:`,'',...(p.items||[]).map((i,k)=>`${k+1}. ${i.name} - ${i.qty} ${i.unit}`.trim()),'',...(dl?[`Please deliver on ${dl}.`]:[]),...(p.note?[`Note: ${p.note}`]:[]),'Thank you \u{1F64F}',`${restOf(p.rest||'kayumanis').mgr} - ${restOf(p.rest||'kayumanis').short}`].join('\n');
+  return [`Hi ${s.contact||s.name||''},`,`This is ${cfgOf(p.rest||'kayumanis').name}. We would like to order:`,'',...(p.items||[]).map((i,k)=>`${k+1}. ${i.name} - ${i.qty} ${i.unit}`.trim()),'',...(dl?[`Please deliver on ${dl}.`]:[]),...(p.note?[`Note: ${p.note}`]:[]),'Thank you \u{1F64F}',`${restOf(p.rest||'kayumanis').mgr} - ${restOf(p.rest||'kayumanis').short}`].join('\n');
 }
 const supPhone=p=>(suppliers.find(x=>x.id===p.sup)||{}).phone||'';
 const waLink=p=>{const n=waNum(supPhone(p));return n?'https://wa.me/'+n+'?text='+encodeURIComponent(poText(p)):''};
@@ -1091,15 +1105,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 /* ---------- settings ---------- */
 let shEdit=[];
+function resetShiftForm(){shDirty=false;shEdit=shifts.map(s=>({...s}));renderShiftForm()}
+$('#cfgForm').addEventListener('input',()=>{cfgDirty=true});
 function renderShiftForm(){$('#shRows').innerHTML=shEdit.map((s,i)=>`<div class="ln shr"><input aria-label="Nama shift" data-sh="${i}" data-f="name" value="${esc(s.name)}"><input aria-label="Mulai" type="time" data-sh="${i}" data-f="start" value="${esc(s.start)}"><input aria-label="Selesai" type="time" data-sh="${i}" data-f="end" value="${esc(s.end)}"><button type="button" class="ghost sm" data-shrm="${i}" aria-label="Hapus shift">×</button></div>`).join('')}
-$('#shRows').addEventListener('input',e=>{const t=e.target;if(t.dataset.sh!=null)shEdit[+t.dataset.sh][t.dataset.f]=t.value});
-$('#shRows').addEventListener('click',e=>{const b=e.target.closest('[data-shrm]');if(b){shEdit.splice(+b.dataset.shrm,1);renderShiftForm()}});
-$('#shAdd').onclick=()=>{shEdit.push({id:'sh'+Date.now().toString(36),name:'Shift baru',start:'09:00',end:'17:00'});renderShiftForm()};
+$('#shRows').addEventListener('input',e=>{const t=e.target;if(t.dataset.sh!=null)shDirty=true,shEdit[+t.dataset.sh][t.dataset.f]=t.value});
+$('#shRows').addEventListener('click',e=>{const b=e.target.closest('[data-shrm]');if(b){shDirty=true;shEdit.splice(+b.dataset.shrm,1);renderShiftForm()}});
+$('#shAdd').onclick=()=>{shDirty=true;shEdit.push({id:'sh'+Date.now().toString(36),name:'Shift baru',start:'09:00',end:'17:00'});renderShiftForm()};
 $('#shForm').onsubmit=e=>{e.preventDefault();const list=shEdit.filter(s=>s.name.trim()).map(s=>({id:s.id,name:s.name.trim().slice(0,20),start:s.start,end:s.end,...(+s.hours>0?{hours:+s.hours}:{}),...(Array.isArray(s.parts)?{parts:s.parts}:{})}));if(!list.length){toast('Minimal satu shift.');return}
-  write('config/shifts',()=>db.doc('config/shifts').set({list})).then(()=>toast('Jenis shift disimpan.')).catch(()=>{})};
-$('#cfgForm').onsubmit=e=>{e.preventDefault();const d={name:$('#cName').value.trim()||'Restoran',maxH:Math.max(1,Math.min(100,+$('#cMax').value||48))};
-  write('config/info',()=>db.doc('config/info').set(d)).then(()=>toast('Pengaturan disimpan.')).catch(()=>{})};
-function renderCfg(){const R=restOf(rest),isK=rest==='kayumanis',nm=isK?String(cfg.name||R.name).trim():R.name,sp=isK?nm.indexOf(' '):-1;$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=[sp>0?nm.slice(sp+1):'',$('#rsub').dataset.role].filter(Boolean).join(' · ');$('#footName').textContent=R.short;document.title=nm+' · Manajer';if(!$('#cfgForm').contains(document.activeElement)){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
+  const r=rest;saveConf('shifts',{list}).then(()=>{if(rest===r)resetShiftForm()}).catch(()=>{})};
+$('#cfgForm').onsubmit=e=>{e.preventDefault();const d={name:$('#cName').value.trim()||restOf(rest).name,maxH:Math.max(1,Math.min(100,+$('#cMax').value||48))};
+  const r=rest;saveConf('info',d).then(()=>{if(rest===r){cfgDirty=false;renderCfg()}}).catch(()=>{})};
+function renderCfg(){const R=restOf(rest),isK=rest==='kayumanis',nm=String(cfg.name||R.name).trim(),sp=isK?nm.indexOf(' '):-1;$('#rname').textContent=sp>0?nm.slice(0,sp):nm;$('#rsub').textContent=[sp>0?nm.slice(sp+1):'',$('#rsub').dataset.role].filter(Boolean).join(' · ');$('#footName').textContent=R.short;document.title=nm+' · Manajer';$('#cfgHead').textContent='Restoran '+R.short;$('#shHead').textContent='Jenis shift '+R.short;if(!cfgDirty){$('#cName').value=cfg.name||'';$('#cMax').value=cfg.maxH||48}}
 
 
 /* ---------- boot ---------- */
@@ -1110,7 +1126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b
 $('#poDate').addEventListener('input',markDD);
 markDD();
 
-applyRole();renderCfg();renderSched();renderLines();shEdit=shifts.map(s=>({...s}));renderShiftForm();
+applyRole();renderCfg();renderSched();renderLines();resetShiftForm();
 
 /* ---------- Supabase adapter (same API as the Claude version) ---------- */
 const SB_URL='https://extiwwsohgzazujyohmb.supabase.co',SB_KEY='sb_publishable_ygAVmbMRkb7r5C_NGBFV-g_Pzfq0YOW';
@@ -1189,8 +1205,7 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';co
   const fail=t=>()=>{clearTimeout(timer);status(t)};
   if(isPay())db.collection('rates').onSnapshot(s=>{rates={};s.docs.forEach(d=>{rates[d.id]=+(d.data().rate)||0});renderPay()},()=>{});
   db.collection('staff').onSnapshot(s=>{allStaff=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0));applyRest();if(!s.metadata.fromCache)got('staff');renderSched()},fail('Data staf tidak bisa dimuat.'));
-  db.doc('config/shifts').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)&&s.data().list.length)shifts=s.data().list;if(!$('#shForm').contains(document.activeElement)){shEdit=shifts.map(x=>({...x}));renderShiftForm()}renderSched()},()=>{});
-  db.doc('config/info').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};if(!s.metadata.fromCache)got('cfg');renderCfg();renderSched()},()=>got('cfg'));
+  db.collection('config').onSnapshot(s=>{confs=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));applyConf();if(!s.metadata.fromCache){confReady=true;got('cfg')}if(!shDirty)resetShiftForm();renderCfg();renderSched()},()=>got('cfg'));
   db.doc('config/pesan').onSnapshot(s=>{if(s.metadata.fromCache)return;pesan=s.exists?{title:'',text:'',at:1,...s.data()}:PESAN0;if(psMode!=='edit')renderPesan()},()=>{});
   subSched();
   if(canMgr){
