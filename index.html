@@ -301,6 +301,11 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 .stats{display:flex;flex-wrap:wrap;gap:4px 28px;margin-bottom:20px}
 .stat b{font-size:var(--xl);margin-right:4px}
 .stat.late{color:var(--warn)}
+.rkp{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.rkp label{margin:0;white-space:nowrap}
+.rkp select{width:auto;min-width:0}
+.rkp button{white-space:nowrap}
+@media(max-width:560px){.rkp{margin-bottom:12px}.rkp select{flex:1}.rkp label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:560px){.stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-bottom:12px}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .tabs button{background:none;color:var(--mute);padding:0 12px}
@@ -479,6 +484,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
     <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
     <div class="bar-top"><h2>Daftar order</h2><a class="btn red" href="#pesanan">+ Order baru</a></div>
     <div class="stats" id="poStats"></div>
+    <div class="rkp"><label for="rkM">Rekap bulan</label><select id="rkM"></select><button type="button" class="ghost" id="rkGo">Download Excel</button></div>
         <div class="panel" id="msgBox" hidden>
           <h3>Pesan untuk supplier</h3>
           <pre class="msg" id="msgText"></pre>
@@ -1077,6 +1083,77 @@ function renderPos(){
    :`<div class="empty"><h3>Belum ada order di sini</h3><p class="muted">${suppliers.length?'Buat order baru di menu Order baru.':'Tambahkan supplier dulu di halaman Supplier.'}</p></div>`;
   if(selPo)showMsg();
 }
+/* ---------- rekap bulanan ke Excel ----------
+   Satu file: satu lembar per restoran supaya tidak campur, plus lembar gabungan kalau restorannya lebih dari satu. Dihitung: order yang sudah dipesan atau diterima, menurut tanggal order (day). */
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BL=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const rkName=mk=>BLN[+mk.slice(5)-1]+' '+mk.slice(0,4);
+/* Di minggu pertama, yang dicari biasanya rekap bulan lalu. */
+function renderRk(){const n=new Date(),m=[...Array(12)].map((_,k)=>ymd(new Date(n.getFullYear(),n.getMonth()-k,1)).slice(0,7));
+  $('#rkM').innerHTML=m.map((k,i)=>`<option value="${k}"${i===(n.getDate()<=7?1:0)?' selected':''}>${rkName(k)}</option>`).join('')}
+renderRk();
+function rekapRows(list,mk,rs=[]){
+  const by=new Map(),bl=BL[+mk.slice(5)-1];
+  [...list].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0).forEach(p=>(p.items||[]).forEach(i=>{
+    const sup=String(p.supName||'').trim(),name=String(i.name||'').trim(),unit=String(i.unit||'').trim(),qty=+i.qty||0,k=[sup,name,unit].join('|').toLowerCase(),d=+p.day.slice(8);
+    if(!by.has(k))by.set(k,{sup,name,unit,days:new Map(),qty:0,got:0,cek:0,belum:0,kurang:0,why:[],per:rs.map(()=>0)});
+    const x=by.get(k),ri=rs.findIndex(r=>r.id===(p.rest||'kayumanis'));x.qty+=qty;if(ri>=0)x.per[ri]+=qty;x.days.set(d,(x.days.get(d)||0)+qty);
+    if(p.status!==2||!isCek(i)){x.belum++;return}
+    x.cek++;x.got+=i.got;if(i.got<qty){x.kurang+=qty-i.got;if(i.why)x.why.push(`${d} ${bl} ${ri>=0?rs[ri].short+': ':''}${i.why}`)}
+  }));
+  return [...by.values()].sort((a,b)=>a.sup.localeCompare(b.sup)||a.name.localeCompare(b.name)||a.unit.localeCompare(b.unit)).map(x=>{
+    const belum=x.belum?`${x.belum} order belum dicek`:'',kr=num(x.kurang);
+    return {sup:x.sup,name:x.name,tgl:[...x.days].map(([d,q])=>`${d} ${bl} (${num(q)})`).join(', '),qty:num(x.qty),unit:x.unit,per:x.per.map(q=>num(q)||'-'),got:x.cek?num(x.got):'-',kurang:kr||'-',
+      ket:kr?`Kurang ${kr}${x.why.length?` (${x.why.join(', ')})`:''}${belum?', '+belum:''}`:belum||'Lengkap'}});
+}
+/* Penulis .xlsx kecil: zip tanpa kompresi, tanpa library tambahan. */
+const CRC=[...Array(256)].map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc32=b=>{let c=~0;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return ~c>>>0};
+function zip(files){
+  const en=new TextEncoder(),out=[],dir=[];let at=0;
+  const le=(...v)=>{const b=[];v.forEach(([n,size])=>{for(let k=0;k<size;k++)b.push((n>>>(8*k))&255)});return new Uint8Array(b)};
+  files.forEach(([name,text])=>{const n=en.encode(name),d=en.encode(text),c=crc32(d),inf=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    out.push(le([0x04034b50,4],...inf),n,d);dir.push(le([0x02014b50,4],[20,2],...inf,[0,2],[0,2],[0,2],[0,4],[at,4]),n);at+=30+n.length+d.length});
+  const size=dir.reduce((a,b)=>a+b.length,0);
+  return new Blob([...out,...dir,le([0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[at,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+/* Gaya sel: 0 biasa, 1 judul, 2 subjudul, 3 kepala tabel, 4 isi, 5 isi tebal, 6 merah, 7 belum dicek */
+const XSTY=`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="7">${[['11'],['18',1],['12',1,'1F9D55'],['11',1,'FFFFFF'],['11',1],['11',1,'B3261E'],['11',0,'8A6100']].map(([z,b,c])=>`<font>${b?'<b/>':''}<sz val="${z}"/><color rgb="FF${c||'000000'}"/><name val="Arial"/></font>`).join('')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['1F9D55','FDE7E5'].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`).join('')}</fills><borders count="2"><border/><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DED9"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8">${[[0,0,0],[1,0,0],[2,0,0],[3,2,0],[0,0,1],[4,0,1],[5,3,1],[6,0,1]].map(([f,l,b],k)=>`<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="${k===3?'center':'top'}"${k>3?' wrapText="1"':''}/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function rekapXlsx(mk,sheets){
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/';
+  const txt=v=>esc(String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,''));
+  const row=(n,cells,h)=>`<row r="${n}"${h?` ht="${h}" customHeight="1"`:''}>${cells.map(([v,s],k)=>{const ref='ABCDEFGHIJK'[k]+n;return typeof v==='number'?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${txt(v)}</t></is></c>`}).join('')}</row>`;
+  const body=sheets.map(({r,rows,orders,draf,rs=[]})=>{
+    const sup=new Set(rows.map(x=>x.sup.toLowerCase())).size,kr=rows.filter(x=>x.kurang!=='-').length;
+    const info=(orders?`${orders} order, ${sup} supplier, ${rows.length} jenis barang. Kurang atau tidak datang: ${kr} barang.`:'Belum ada order di bulan ini.')+(draf?` ${draf} draf tidak dihitung.`:'');
+    return `${X}<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${[28,34,40,12,10,...rs.map(()=>16),10,10,44].map((w,k)=>`<col min="${k+1}" max="${k+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${
+      row(1,[['Rekap Order Bulanan',1]])+row(2,[[`${r.name}, ${rkName(mk)}`,2]])+row(3,[[info,0]])+
+      row(5,['Nama supplier','Nama barang','Tanggal order (jumlah)','Total order','Satuan',...rs.map(x=>x.short),'Datang','Kurang','Keterangan'].map(h=>[h,3]),24)+
+      rows.map((x,k)=>{const bad=x.kurang!=='-';return row(6+k,[[x.sup,4],[x.name,5],[x.tgl,4],[x.qty,5],[x.unit,4],...x.per.map(q=>[q,4]),[x.got,4],[x.kurang,bad?6:4],[x.ket,bad?6:x.ket==='Lengkap'?4:7]])}).join('')
+    }</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`});
+  const ids=sheets.map((_,k)=>k+1),rel=(id,t,to)=>`<Relationship Id="${id}" Type="${R}/${t}" Target="${to}"/>`;
+  return zip([
+    ['[Content_Types].xml',`${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ids.map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`${X}<Relationships xmlns="${P}relationships">${rel('rId1','officeDocument','xl/workbook.xml')}</Relationships>`],
+    ['xl/workbook.xml',`${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${ids.map(i=>`<sheet name="${esc(sheets[i-1].r.short)}" sheetId="${i}" r:id="rId${i}"/>`).join('')}</sheets><definedNames>${ids.map(i=>`<definedName name="_xlnm.Print_Titles" localSheetId="${i-1}">'${esc(sheets[i-1].r.short)}'!$5:$5</definedName>`).join('')}</definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${P}relationships">${ids.map(i=>rel('rId'+i,'worksheet',`worksheets/sheet${i}.xml`)).join('')}${rel('rId'+(ids.length+1),'styles','styles.xml')}</Relationships>`],
+    ['xl/styles.xml',X+XSTY],...body.map((b,k)=>[`xl/worksheets/sheet${k+1}.xml`,b])]);
+}
+$('#rkGo').onclick=async()=>{
+  const btn=$('#rkGo'),mk=$('#rkM').value;btn.disabled=true;btn.textContent='Menyiapkan…';
+  try{
+    // Ambil langsung dari server supaya semua order bulan itu ikut, bukan hanya yang sedang tampil.
+    const q=await SBC.from('docs').select('path,data').eq('col','po').gte('data->>day',mk+'-01').lte('data->>day',mk+'-31');if(q.error)throw q.error;
+    const all=q.data.map(x=>x.data),vr=visRests();
+    const sheet=(r,ids,rs)=>{const mine=all.filter(p=>ids.includes(p.rest||'kayumanis')),sent=mine.filter(p=>p.status===1||p.status===2);return {r,rs,rows:rekapRows(sent,mk,rs),orders:sent.length,draf:mine.filter(p=>!p.status).length}};
+    const sheets=vr.map(r=>sheet(r,[r.id]));
+    if(vr.length>1)sheets.unshift(sheet({name:`Gabungan ${vr.length} restoran`,short:`Gabungan ${vr.length} resto`},vr.map(r=>r.id),vr));
+    if(!sheets.some(s=>s.orders)){toast(`Belum ada order terkirim di ${rkName(mk)}.`);return}
+    const u=URL.createObjectURL(rekapXlsx(mk,sheets)),l=document.createElement('a');l.href=u;l.download=`Rekap order ${rkName(mk)}.xlsx`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    toast(`Rekap ${rkName(mk)} diunduh.`);
+  }catch(e){console.error(e);toast('Rekap belum bisa dibuat. Periksa koneksi internet, lalu coba lagi.')}
+  finally{btn.disabled=false;btn.textContent='Download Excel'}
+};
 function poText(p){
   const s=suppliers.find(x=>x.id===p.sup)||{};
   const dl=p.deliver?parse(p.deliver).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';
