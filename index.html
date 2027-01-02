@@ -398,6 +398,7 @@ body.shut #login{background:none;z-index:1}
 .akp dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px}
 .akp dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 #login input:not([type=checkbox]){min-height:52px}
+.ts:not(:empty){margin:10px 0 0;min-height:65px}
 #login .row .red,#lgWait .ghost{flex:1;min-height:52px}
 .cnt{background:var(--amber);color:#3d2a00;border-radius:99px;padding:0 7px;font-size:var(--xs);line-height:20px;font-weight:700;margin-left:6px}
 @media(max-width:900px){nav a{position:relative}.cnt{position:absolute;top:2px;left:50%;margin-left:6px}}
@@ -574,6 +575,7 @@ body.shut #login{background:none;z-index:1}
     <label for="lgUser">Username</label><input id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" required>
     <label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" maxlength="72" required>
     <label class="ck"><input type="checkbox" id="lgShow"> Lihat password</label>
+    <div class="ts" id="lgTs"></div>
     <p id="lgErr" class="warnt" role="alert" style="margin:4px 0 0"></p>
     <div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form>
   <div id="lgWait" hidden><p id="lgWaitT" style="margin:0"></p><div class="row" style="margin-top:16px"><button type="button" class="ghost" id="lgSee">Lihat jadwal</button><button type="button" class="ghost" id="lgOut">Keluar</button></div></div></div></div>
@@ -1299,12 +1301,24 @@ function makeDb(SB){
    Login pakai username; di belakang layar jadi email username@kayumanis-web.vercel.app karena Supabase butuh email.
    Akun lama yang memakai email tetap bisa masuk dengan emailnya. Hak akses dijaga aturan database, bukan halaman ini. */
 let SBC=null,acc=null,signed=false,shutSite=false,lgUp=false;
+/* Verifikasi Cloudflare Turnstile. TS_KEY = site key (boleh publik); kosong = tanpa verifikasi.
+   Secret key hanya disimpan di Supabase, yang memeriksa token setiap kali ada yang masuk atau daftar. */
+const TS_KEY='';
+let tsLib=null,lgTs=null;
+const tsLoad=()=>tsLib||(tsLib=new Promise((ok,no)=>{if(window.turnstile)return ok();const c=document.createElement('script');c.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';c.onload=ok;c.onerror=()=>{tsLib=null;c.remove();no(Error('turnstile'))};document.head.append(c)}));
+/* token(): menunggu sampai lolos, lalu token itu dipakai sekali saja. */
+function tsMount(el){let tok='',wait=[],id=null;const give=(k,v)=>{const w=wait;wait=[];w.forEach(x=>x[k](v))};
+  const draw=()=>tsLoad().then(()=>{if(id===null)id=window.turnstile.render(el,{sitekey:TS_KEY,theme:'dark',size:'flexible',language:'id',callback:t=>{tok=t;give('ok',t)},'expired-callback':()=>{tok=''},'error-callback':()=>{tok='';give('no',Error('turnstile'));return true}})}).catch(e=>give('no',e));
+  draw();
+  return {token:()=>tok?Promise.resolve(tok):new Promise((ok,no)=>{wait.push({ok,no});if(id===null)draw();setTimeout(()=>no(Error('turnstile')),60000)}),
+    reset:()=>{tok='';if(id!==null)window.turnstile.reset(id)},off:()=>{if(id!==null)window.turnstile.remove(id)}}}
+const TSFAIL='Verifikasi Cloudflare belum lolos. Muat ulang halaman, lalu coba lagi.';
 const mailOf=u=>u.includes('@')?u:u+'@kayumanis-web.vercel.app';
 function lgMode(up){lgUp=up;$$('#lgSw button').forEach(b=>b.classList.toggle('on',(b.dataset.lg==='up')===up));$('#lgGo').textContent=up?'Daftar':'Masuk';$('#lgT').textContent=up?'Buat akun baru':'Masuk ke akun';$('#lgErr').textContent='';
   $('#lgHint').textContent=up?'Username pakai huruf dan angka, tanpa spasi. Password minimal 8 karakter.':'Belum punya akun? Pilih Daftar.';$('#lgPass').autocomplete=up?'new-password':'current-password'}
 function openLogin(){const wait=signed&&!role;$('#lgForm').hidden=wait;$('#lgWait').hidden=!wait;$('#lgCancel').hidden=$('#lgSee').hidden=shutSite;
   if(wait){const off=acc&&acc.status==='off';$('#lgT').textContent=off?'Akun dimatikan':'Menunggu acc';$('#lgWaitT').textContent=off?'Akun ini sudah dimatikan. Hubungi Farhan kalau masih perlu akses.':`Akun ${acc?acc.username:''} sudah terdaftar. Kabari Farhan supaya di-acc. Halaman ini terbuka sendiri setelah itu.`}
-  else lgMode(lgUp);
+  else{lgMode(lgUp);if(TS_KEY&&!lgTs)lgTs=tsMount($('#lgTs'))}
   $('#login').hidden=false;if(!wait&&!shutSite)$('#lgUser').focus()}
 $('#authBtn').onclick=()=>{if(!SBC)return;if(signed&&role)signOut();else openLogin()};
 /* scope local: satu akun staf dipakai banyak HP, jadi keluar di satu HP tidak mengeluarkan yang lain. */
@@ -1317,13 +1331,14 @@ $('#lgForm').onsubmit=async e=>{e.preventDefault();const er=t=>{$('#lgErr').text
   if(lgUp&&!/^[a-z0-9]{3,20}$/.test(u)){er('Username 3 sampai 20 huruf atau angka, tanpa spasi.');return}
   if(lgUp&&password.length<8){er('Password minimal 8 karakter.');return}
   b.disabled=true;
-  try{const {data,error}=await SBC.auth[lgUp?'signUp':'signInWithPassword']({email:mailOf(u),password});
+  let captchaToken;if(lgTs){b.textContent='Memeriksa…';try{captchaToken=await lgTs.token()}catch(x){er(TSFAIL)}b.textContent=lgUp?'Daftar':'Masuk';if(!captchaToken){lgTs.reset();b.disabled=false;return}}
+  try{const {data,error}=await SBC.auth[lgUp?'signUp':'signInWithPassword']({email:mailOf(u),password,options:{captchaToken}});
     if(!error&&data.session){location.reload();return}
     const c=error&&error.code;
-    er(lgUp?(c==='user_already_exists'||c==='email_exists'?'Username ini sudah dipakai. Coba yang lain.':c==='weak_password'?'Password terlalu mudah ditebak.':'Pendaftaran belum bisa. Hubungi Farhan.')
+    er(c==='captcha_failed'?TSFAIL:lgUp?(c==='user_already_exists'||c==='email_exists'?'Username ini sudah dipakai. Coba yang lain.':c==='weak_password'?'Password terlalu mudah ditebak.':'Pendaftaran belum bisa. Hubungi Farhan.')
       :c==='invalid_credentials'?'Username atau password salah.':'Belum bisa masuk. Periksa koneksi internet, lalu coba lagi.')}
   catch(x){er('Belum bisa. Periksa koneksi internet, lalu coba lagi.')}
-  b.disabled=false};
+  if(lgTs)lgTs.reset();b.disabled=false};
 /* Kalau Farhan acc, mengubah, atau mematikan akun ini, halaman menyesuaikan sendiri. */
 const accKey=a=>JSON.stringify(a&&[a.role,a.rests,a.status]);
 async function checkAcc(){if(document.visibilityState!=='visible')return;
@@ -1349,7 +1364,7 @@ const akRow=a=>{const w=a.status==='pending',ed=w?(akEdit[a.id]||(akEdit[a.id]={
       :`<button type="button" class="red" data-ak="save">${a.status==='off'?'Simpan dan nyalakan':'Simpan'}</button><button type="button" class="ghost" data-ak="pass">Reset password</button>${a.status==='off'?'<button type="button" class="ghost" data-ak="del">Hapus akun</button>':'<button type="button" class="ghost" data-ak="off">Matikan akun</button>'}`}</div>`:''}</div>`};
 function renderAkun(){const b=$('#akBox'),n=akuns.filter(a=>a.status==='pending').length,ord={pending:0,active:1,off:2};b.hidden=role!=='owner';$('#akCnt').hidden=!n;$('#akCnt').textContent=n;
   const nw=akEdit.baru,add=nw?`<form class="akr" id="akNew" data-id="baru"><b>Akun baru</b><div class="spgrid"><div><label for="akU">Username</label><input id="akU" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required value="${esc(nw.u)}"></div><div><label for="akP">Password</label><input id="akP" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72" required value="${esc(nw.p)}"></div></div>
-    ${akPick(nw)}<div class="row"><button class="red" type="submit">Buat akun</button><button type="button" class="ghost" data-ak="nobaru">Batal</button></div></form>`:'';
+    ${akPick(nw)}<div class="ts" id="akTs"></div><div class="row"><button class="red" type="submit">Buat akun</button><button type="button" class="ghost" data-ak="nobaru">Batal</button></div></form>`:'';
   const h=`<div class="akh"><h3>Akun</h3>${nw?'':'<button type="button" class="ghost sm" data-ak="baru">+ Tambah akun</button>'}</div>${add}<div class="akr akh"><div><b>${shutSite?'Website tertutup':'Website masih terbuka'}</b><span class="muted">${shutSite?'Harus login untuk melihat jadwal.':'Jadwal bisa dilihat tanpa login. Tutup setelah semua akun siap.'}</span></div><button type="button" class="ghost sm" data-ak="site">${shutSite?'Buka lagi':'Tutup website'}</button></div>${[...akuns].sort((x,y)=>ord[x.status]-ord[y.status]||(y.role==='owner')-(x.role==='owner')).map(akRow).join('')}`;
   if(h!==akHtml){akHtml=h;b.innerHTML=h}}
 $('#akBox').onclick=async e=>{const b=e.target.closest('[data-ak]');if(!b)return;const k=b.dataset.ak,v=b.dataset.v;
@@ -1376,8 +1391,9 @@ $('#akBox').addEventListener('submit',async e=>{e.preventDefault();const n=akEdi
   if(n.p.length<8){toast('Password minimal 8 karakter.');return}
   if(!n.role){toast('Pilih jabatannya dulu.');return}if(n.role!=='full'&&!n.rests.length){toast('Pilih restorannya dulu.');return}
   b.disabled=true;
+  let captchaToken;if(TS_KEY){const t=tsMount($('#akTs'));try{captchaToken=await t.token()}catch(x){}t.off();if(!captchaToken){toast(TSFAIL);b.disabled=false;return}}
   /* Klien terpisah tanpa simpan sesi, supaya Farhan tidak ikut keluar dari akunnya. */
-  try{const c=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'km-baru'}}),{data,error}=await c.auth.signUp({email:mailOf(u),password:n.p});
+  try{const c=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'km-baru'}}),{data,error}=await c.auth.signUp({email:mailOf(u),password:n.p,options:{captchaToken}});
     if(error||!data.session){toast(error&&/exists/.test(error.code||'')?'Username ini sudah dipakai.':'Akun belum bisa dibuat. Coba lagi.');b.disabled=false;return}
     delete akEdit.baru;if(!await akRpc('akun_set',{target:data.user.id,new_role:n.role,new_rests:n.rests,new_status:'active'},'Akun '+u+' siap dipakai.'))akEdit[data.user.id]={role:n.role,rests:n.rests};else akEdit[data.user.id]={role:n.role,rests:n.rests,pass:n.p};await loadAkun();const el=$(`#akBox [data-id="${data.user.id}"]`);if(el)el.scrollIntoView({block:'center'})}
   catch(x){toast('Periksa koneksi internet, lalu coba lagi.');b.disabled=false}});
