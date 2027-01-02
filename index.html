@@ -376,20 +376,45 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 .tags{display:grid;font-size:var(--md)}
 .tags span{padding:3px 0}
 .tags em{font-style:normal;color:var(--mute);font-size:var(--sm)}
+/* akun */
+body.shut header nav,body.shut main,body.shut footer{display:none}
+body.shut #login{background:none;z-index:1}
+#login .seg{display:grid;margin:0 0 4px}
+#akBox{margin:24px 0}
+.akr{padding:14px 0;border-top:1px solid var(--line)}
+.akh{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.akh b{display:block;overflow-wrap:anywhere}
+.akh .ghost{flex:none}
+.akh h3{margin:0}
+.akh+.akr{margin-top:14px}
+.akr .wait{color:var(--amber)}
+.akr .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px;margin:0}
+.akr .chips button{min-height:52px;padding:4px 6px;text-align:center}
+.akr .chips button.on{background:#a5efc02e;color:var(--green);border:2px solid var(--green)}
+.akr .row{margin-top:16px;max-width:520px}
+.akr .row .red{flex:1 1 100%;min-height:52px}
+.akr .row .ghost{flex:1}
+.akp{margin:14px 0 0;max-width:520px;padding:14px;border-radius:var(--r);background:var(--tint)}
+.akp dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px}
+.akp dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+#login input:not([type=checkbox]){min-height:52px}
+#login .row .red,#lgWait .ghost{flex:1;min-height:52px}
+.cnt{background:var(--amber);color:#3d2a00;border-radius:99px;padding:0 7px;font-size:var(--xs);line-height:20px;font-weight:700;margin-left:6px}
+@media(max-width:900px){nav a{position:relative}.cnt{position:absolute;top:2px;left:50%;margin-left:6px}}
 </style>
 </head>
 <body>
 <header class="band top"><div class="wrap">
   <div class="topbar">
     <div class="brand"><h1 id="rname">Kayumanis</h1><p id="rsub">Modern Indonesia</p></div>
-    <button type="button" class="ghost sm" id="authBtn">Masuk manajer</button>
+    <button type="button" class="ghost sm" id="authBtn">Masuk</button>
   </div>
   <nav>
     <a href="#jadwal" data-v="jadwal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Jadwal</a>
     <a href="#pesanan" data-v="pesanan" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Order baru</a>
     <a href="#daftar" data-v="daftar" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Daftar order</a>
     <a href="#supplier" data-v="supplier" class="mgr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Supplier</a>
-    <a href="#pengaturan" data-v="pengaturan" class="mgr schedOnly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan</a>
+    <a href="#pengaturan" data-v="pengaturan" class="mgr schedOnly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Pengaturan<span class="cnt" id="akCnt" hidden></span></a>
   </nav>
 </div></header>
 
@@ -520,6 +545,7 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 
   <!-- ===== PENGATURAN ===== -->
   <section id="v-pengaturan" class="view">
+    <div class="panel" id="akBox" hidden></div>
     <div class="rtabs" role="tablist" aria-label="Pilih restoran"></div>
     <div class="grid2">
       <form class="panel" id="cfgForm">
@@ -542,7 +568,15 @@ button.cell:hover{box-shadow:inset 0 0 0 2px #fff}
 <div class="ov" id="psDlg" hidden role="dialog" aria-modal="true" aria-label="Pengumuman"><div class="dl"></div></div>
 <div class="ov" id="cek" hidden role="dialog" aria-modal="true" aria-labelledby="cekT"><div class="dl"><h3 id="cekT">Cek barang datang</h3><p class="muted" id="cekSub"></p><p style="margin:8px 0 12px">Klik barang yang kurang atau tidak datang saja, lalu simpan.</p><div id="cekList"></div><div class="row ckf"><button type="button" class="red" id="cekSave"></button><button type="button" class="ghost" id="cekNo">Batal</button></div></div></div>
 <div class="ov" id="ask" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText"><div class="dl"><h3 id="askTitle"></h3><p id="askText" style="margin:0"></p><div class="row" style="margin-top:16px"><button type="button" class="red" id="askYes"></button><button type="button" class="ghost" id="askNo"></button></div></div></div>
-<div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><form class="dl" id="lgForm"><h3 id="lgT">Masuk sebagai manajer</h3><p class="muted" style="margin:0">Staf tidak perlu masuk untuk melihat jadwal.</p><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username" required><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" required><p id="lgErr" class="warnt" style="margin-top:8px"></p><div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form></div>
+<div class="ov" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="dl"><h3 id="lgT">Masuk</h3>
+  <form id="lgForm"><div class="seg" id="lgSw" role="group" aria-label="Masuk atau daftar"><button type="button" data-lg="in" class="on">Masuk</button><button type="button" data-lg="up">Daftar</button></div>
+    <p class="muted" id="lgHint" style="margin:8px 0 0"></p>
+    <label for="lgUser">Username</label><input id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" required>
+    <label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password" maxlength="72" required>
+    <label class="ck"><input type="checkbox" id="lgShow"> Lihat password</label>
+    <p id="lgErr" class="warnt" role="alert" style="margin:4px 0 0"></p>
+    <div class="row" style="margin-top:14px"><button class="red" id="lgGo" type="submit">Masuk</button><button class="ghost" type="button" id="lgCancel">Batal</button></div></form>
+  <div id="lgWait" hidden><p id="lgWaitT" style="margin:0"></p><div class="row" style="margin-top:16px"><button type="button" class="ghost" id="lgSee">Lihat jadwal</button><button type="button" class="ghost" id="lgOut">Keluar</button></div></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -569,8 +603,11 @@ const hours=s=>{if(!s)return 0;if(+s.hours>0)return +s.hours;const m=t=>{const [
 const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='61'+n.slice(1);else if(/^4\d{8}$/.test(n))n='61'+n;return n.replace(/^610/,'61')};
 const waShow=p=>{const n=waNum(p);return !n?'':/^61\d{9}$/.test(n)?`+61 ${n.slice(2,5)} ${n.slice(5,8)} ${n.slice(8)}`:'+'+n};
 
-let db=null,canMgr=false,canSched=false,myRests=null,adminRpc=false,payOk=false,rates={};
-const isPay=()=>canMgr&&adminRpc&&!myRests&&payOk;
+/* Hak akses. role: owner (Farhan), full, manager, staff; null = belum login atau belum di-acc.
+   canSched mengikuti restoran yang sedang dibuka: manajer bisa melihat semua jadwal, tapi hanya mengubah restorannya sendiri. */
+let db=null,role=null,canMgr=false,canSched=false,myRests=null,rates={};
+const isPay=()=>role==='owner';
+const syncSched=()=>{canSched=role==='owner'||role==='full'||(role==='manager'&&myRests.includes(rest))};
 let staff=[],shifts=DEF_SHIFTS,cfg={name:'Restoran',maxH:48},sched={},suppliers=[],pos=[];
 let week=monday(new Date()),unsubSched=null,poFilter='aktif',selPo=null;
 const RESTS=[{id:'kayumanis',name:'Kayumanis Modern Indonesia',short:'Kayumanis',wa:'KAYUMANIS',ab:'KYM',mgr:'Farhan'},{id:'dvj',name:'Dapur Van Java',short:'Dapur Van Java',wa:'DAPUR VAN JAVA',ab:'DVJ',mgr:'Demas'},{id:'bali',name:'Bali Corner',short:'Bali Corner',wa:'BALI CORNER',ab:'BC',mgr:'Oka'}];
@@ -596,9 +633,10 @@ async function saveConf(k,d){const r=rest,put=(id,v)=>write('config/'+id,()=>db.
   if(r==='kayumanis')for(const o of RESTS){const id=confKey(k,o.id);if(o.id!==r&&!confs[id])await put(id,k==='info'?cfgOf(o.id):{list:shiftsOf(o.id)})}
   await put(confKey(k,r),d);toast((k==='info'?'Pengaturan ':'Jenis shift ')+restOf(r).short+' disimpan.')}
 function applyRest(){applyConf();staff=allStaff.filter(st=>restsOf(st).includes(rest))}
-function setRest(r){if(!visRests().some(x=>x.id===r))return;rest=r;cfgDirty=shDirty=false;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();if(typeof stReset==='function')stReset();subSched();renderRestTabs();resetShiftForm();renderPos();renderSuppliers()}
+function setRest(r){rest=restOf(r).id;syncSched();cfgDirty=shDirty=false;try{localStorage.setItem('kmRest',r)}catch(e){}applyRest();applyRole();if(typeof stReset==='function')stReset();subSched();renderRestTabs();resetShiftForm();renderPos();renderSuppliers()}
 function clashAt(stId,i){const out=[];partsOf(shiftById(daysOf(stId)[i])).forEach(p=>RESTS.forEach(r=>{if(r.id===rest)return;const x=(schedAll[r.id]||{})[stId];const d=x&&Array.isArray(x.days)?x.days[i]:'';if(partsOf(shiftById(d,shiftsOf(r.id)),shiftsOf(r.id)).some(q=>overlap(p,q))&&!out.includes(r))out.push(r)}));return out}
-function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const vr=visRests();ts.forEach(t=>t.hidden=vr.length<2);const html=vr.map(r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`).join('');ts.forEach(t=>t.innerHTML=html);renderCfg();$('#restLabel').textContent=cfg.name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
+function renderRestTabs(){const ts=$$('.rtabs');if(!ts.length)return;if($('#stRests')&&!$('#stRests').innerHTML)drawStRests([rest]);const tab=r=>`<button type="button" role="tab" aria-selected="${r.id===rest}" data-rest="${r.id}" class="${r.id===rest?'on':''}">${esc(r.short)}<small>${allStaff.filter(x=>restsOf(x).includes(r.id)).length} staf</small></button>`;
+  ts.forEach(t=>{const vr=t.id==='restTabs'?RESTS:visRests();t.hidden=vr.length<2;t.innerHTML=vr.map(tab).join('')});renderCfg();$('#restLabel').textContent=cfg.name;if($('#poTitle')&&!$('#poId').value)$('#poTitle').textContent='Order baru untuk '+restOf(rest).short}
 function renderOther(){const box=$('#addOther');if(!box)return;if(myRests){box.innerHTML='';return}const o=allStaff.filter(x=>!restsOf(x).includes(rest));
   box.innerHTML=o.length?`<p class="muted" style="margin:0 0 6px">Tambah staf dari restoran lain ke ${esc(restOf(rest).short)}:</p><div class="chips">${o.map(x=>`<button type="button" class="ghost" data-addrest="${esc(x.id)}">+ ${esc(x.name)}</button>`).join('')}</div>`:''}
 const staffData=st=>{const {id,...d}=st;return d};
@@ -611,11 +649,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rest],[dat
 function route(){
   let v=(location.hash||'#jadwal').slice(1);
   if(!$('#v-'+v)||(v!=='jadwal'&&!canMgr)||(v==='pengaturan'&&(!canSched||myRests)))v='jadwal';
+  if(v!=='jadwal'&&myRests&&!myRests.includes(rest)){setRest(myRests[0]);return}
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 }
 addEventListener('hashchange',()=>{route();renderPesan()});
-function applyRole(){$('nav').hidden=!canMgr;$$('nav a[data-v="pengaturan"]').forEach(a=>{if(myRests)a.classList.add('hideR')});$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
+function applyRole(){$('nav').hidden=!canMgr;$$('nav a[data-v="pengaturan"]').forEach(a=>a.classList.toggle('hideR',!!myRests));$$('.mgr').forEach(a=>a.hidden=!canMgr);$$('.mgrOnly').forEach(a=>a.hidden=!canMgr);$$('.schedOnly').forEach(a=>a.hidden=!canSched);route()}
 
 /* ---------- writes: one at a time per doc ---------- */
 const q={};
@@ -1256,24 +1295,109 @@ function makeDb(SB){
   function col(c){return {...query(c,[],null,0),path:c,doc:id=>doc(c+'/'+(id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)))),add:async d=>{const r=col(c).doc();await r.set(d);return r}}}
   return {doc,collection:col};
 }
-/* login */
-let SBC=null;
-function openLogin(){$('#login').hidden=false;$('#lgEmail').focus()}
-$('#authBtn').onclick=async()=>{if(!SBC)return;if(canMgr){await SBC.auth.signOut();location.reload()}else openLogin()};
-$('#lgCancel').onclick=()=>{$('#login').hidden=true};
-$('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';const b=$('#lgGo');b.disabled=true;
-  const {error}=await SBC.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
-  b.disabled=false;if(error){$('#lgErr').textContent='Email atau password salah.';return}location.reload()};
+/* ---------- login & akun ----------
+   Login pakai username; di belakang layar jadi email username@kayumanis-web.vercel.app karena Supabase butuh email.
+   Akun lama yang memakai email tetap bisa masuk dengan emailnya. Hak akses dijaga aturan database, bukan halaman ini. */
+let SBC=null,acc=null,signed=false,shutSite=false,lgUp=false;
+const mailOf=u=>u.includes('@')?u:u+'@kayumanis-web.vercel.app';
+function lgMode(up){lgUp=up;$$('#lgSw button').forEach(b=>b.classList.toggle('on',(b.dataset.lg==='up')===up));$('#lgGo').textContent=up?'Daftar':'Masuk';$('#lgT').textContent=up?'Buat akun baru':'Masuk ke akun';$('#lgErr').textContent='';
+  $('#lgHint').textContent=up?'Username pakai huruf dan angka, tanpa spasi. Password minimal 8 karakter.':'Belum punya akun? Pilih Daftar.';$('#lgPass').autocomplete=up?'new-password':'current-password'}
+function openLogin(){const wait=signed&&!role;$('#lgForm').hidden=wait;$('#lgWait').hidden=!wait;$('#lgCancel').hidden=$('#lgSee').hidden=shutSite;
+  if(wait){const off=acc&&acc.status==='off';$('#lgT').textContent=off?'Akun dimatikan':'Menunggu acc';$('#lgWaitT').textContent=off?'Akun ini sudah dimatikan. Hubungi Farhan kalau masih perlu akses.':`Akun ${acc?acc.username:''} sudah terdaftar. Kabari Farhan supaya di-acc. Halaman ini terbuka sendiri setelah itu.`}
+  else lgMode(lgUp);
+  $('#login').hidden=false;if(!wait&&!shutSite)$('#lgUser').focus()}
+$('#authBtn').onclick=()=>{if(!SBC)return;if(signed&&role)signOut();else openLogin()};
+/* scope local: satu akun staf dipakai banyak HP, jadi keluar di satu HP tidak mengeluarkan yang lain. */
+const signOut=async()=>{await SBC.auth.signOut({scope:'local'});location.reload()};
+$('#lgOut').onclick=signOut;
+$('#lgCancel').onclick=$('#lgSee').onclick=()=>{$('#login').hidden=true};
+$('#lgSw').onclick=e=>{const b=e.target.closest('[data-lg]');if(b)lgMode(b.dataset.lg==='up')};
+$('#lgShow').onchange=e=>{$('#lgPass').type=e.target.checked?'text':'password'};
+$('#lgForm').onsubmit=async e=>{e.preventDefault();const er=t=>{$('#lgErr').textContent=t},u=$('#lgUser').value.trim().toLowerCase(),password=$('#lgPass').value,b=$('#lgGo');er('');
+  if(lgUp&&!/^[a-z0-9]{3,20}$/.test(u)){er('Username 3 sampai 20 huruf atau angka, tanpa spasi.');return}
+  if(lgUp&&password.length<8){er('Password minimal 8 karakter.');return}
+  b.disabled=true;
+  try{const {data,error}=await SBC.auth[lgUp?'signUp':'signInWithPassword']({email:mailOf(u),password});
+    if(!error&&data.session){location.reload();return}
+    const c=error&&error.code;
+    er(lgUp?(c==='user_already_exists'||c==='email_exists'?'Username ini sudah dipakai. Coba yang lain.':c==='weak_password'?'Password terlalu mudah ditebak.':'Pendaftaran belum bisa. Hubungi Farhan.')
+      :c==='invalid_credentials'?'Username atau password salah.':'Belum bisa masuk. Periksa koneksi internet, lalu coba lagi.')}
+  catch(x){er('Belum bisa. Periksa koneksi internet, lalu coba lagi.')}
+  b.disabled=false};
+/* Kalau Farhan acc, mengubah, atau mematikan akun ini, halaman menyesuaikan sendiri. */
+const accKey=a=>JSON.stringify(a&&[a.role,a.rests,a.status]);
+async function checkAcc(){if(document.visibilityState!=='visible')return;
+  const [m,c]=await Promise.all([signed?SBC.rpc('me'):{data:null},SBC.rpc('site_closed')]);
+  if(m.error||c.error)return;if(accKey(m.data)!==accKey(acc)||(!role&&c.data!==shutSite))location.reload()}
+
+/* Kelola akun: hanya Farhan */
+const ROLES={full:'Full akses',manager:'Manajer',staff:'Staf'};
+let akuns=[],akEdit={},akHtml='';
+const akRpc=async(fn,a,ok)=>{const {error}=await SBC.rpc(fn,a);if(error){console.error(error);toast('Gagal menyimpan, coba lagi.');return false}if(ok)toast(ok);await loadAkun();return true};
+async function loadAkun(){const {data,error}=await SBC.rpc('akun_list');if(error||!Array.isArray(data))return;akuns=data;renderAkun()}
+const akChip=(k,v,t,on)=>`<button type="button" data-ak="${k}" data-v="${v}" aria-pressed="${on}" class="${on?'on':''}">${esc(t)}</button>`;
+const ROLEX={full:'Bisa mengubah jadwal, order, dan pengaturan di semua restoran.',manager:'Bisa mengubah jadwal dan order restorannya. Jadwal restoran lain cuma bisa dilihat.',staff:'Bisa order dan cek barang restorannya. Jadwal cuma bisa dilihat.'};
+const akPick=ed=>`<label>Jabatan</label><div class="chips" role="group" aria-label="Jabatan">${Object.entries(ROLES).map(([k,t])=>akChip('role',k,t,ed.role===k)).join('')}</div>
+    ${ed.role&&ed.role!=='full'?`<label>Restoran</label><div class="chips" role="group" aria-label="Restoran">${RESTS.map(r=>akChip('rest',r.id,r.short,ed.rests.includes(r.id))).join('')}</div>`:''}${ed.role?`<p class="muted" style="margin:10px 0 0">${ROLEX[ed.role]}</p>`:''}`;
+const akPass=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789';return [...crypto.getRandomValues(new Uint32Array(10))].map(x=>A[x%A.length]).join('')};
+const akRow=a=>{const w=a.status==='pending',ed=w?(akEdit[a.id]||(akEdit[a.id]={role:'',rests:[]})):akEdit[a.id],id=esc(a.id);
+  const desc=a.role==='owner'?'Pemilik akun utama':[ROLES[a.role],a.role==='full'?'semua restoran':a.rests.length===RESTS.length?'semua restoran':a.rests.map(r=>restOf(r).short).join(', ')].filter(Boolean).join(', ');
+  return `<div class="akr" data-id="${id}"><div class="akh"><div><b>${esc(a.username)}</b><span class="muted${w?' wait':''}">${w?'Menunggu acc':esc(desc)+(a.status==='off'?' (dimatikan)':'')}</span></div>${w||a.role==='owner'?'':`<button type="button" class="ghost sm" data-ak="edit">${ed?'Tutup':'Ubah'}</button>`}</div>${ed&&ed.pass?`
+    <div class="akp"><dl><dt>Username</dt><dd>${esc(a.username)}</dd><dt>Password</dt><dd>${esc(ed.pass)}</dd></dl><p class="muted" style="margin:0 0 12px">Salin sekarang, password ini tidak bisa dilihat lagi nanti.</p><button type="button" class="red" data-ak="copy">Salin untuk dikirim</button></div>`:ed?`
+    ${akPick(ed)}
+    <div class="row">${w?'<button type="button" class="red" data-ak="save">Acc</button><button type="button" class="ghost" data-ak="del">Tolak</button>'
+      :`<button type="button" class="red" data-ak="save">${a.status==='off'?'Simpan dan nyalakan':'Simpan'}</button><button type="button" class="ghost" data-ak="pass">Reset password</button>${a.status==='off'?'<button type="button" class="ghost" data-ak="del">Hapus akun</button>':'<button type="button" class="ghost" data-ak="off">Matikan akun</button>'}`}</div>`:''}</div>`};
+function renderAkun(){const b=$('#akBox'),n=akuns.filter(a=>a.status==='pending').length,ord={pending:0,active:1,off:2};b.hidden=role!=='owner';$('#akCnt').hidden=!n;$('#akCnt').textContent=n;
+  const nw=akEdit.baru,add=nw?`<form class="akr" id="akNew" data-id="baru"><b>Akun baru</b><div class="spgrid"><div><label for="akU">Username</label><input id="akU" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required value="${esc(nw.u)}"></div><div><label for="akP">Password</label><input id="akP" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72" required value="${esc(nw.p)}"></div></div>
+    ${akPick(nw)}<div class="row"><button class="red" type="submit">Buat akun</button><button type="button" class="ghost" data-ak="nobaru">Batal</button></div></form>`:'';
+  const h=`<div class="akh"><h3>Akun</h3>${nw?'':'<button type="button" class="ghost sm" data-ak="baru">+ Tambah akun</button>'}</div>${add}<div class="akr akh"><div><b>${shutSite?'Website tertutup':'Website masih terbuka'}</b><span class="muted">${shutSite?'Harus login untuk melihat jadwal.':'Jadwal bisa dilihat tanpa login. Tutup setelah semua akun siap.'}</span></div><button type="button" class="ghost sm" data-ak="site">${shutSite?'Buka lagi':'Tutup website'}</button></div>${[...akuns].sort((x,y)=>ord[x.status]-ord[y.status]||(y.role==='owner')-(x.role==='owner')).map(akRow).join('')}`;
+  if(h!==akHtml){akHtml=h;b.innerHTML=h}}
+$('#akBox').onclick=async e=>{const b=e.target.closest('[data-ak]');if(!b)return;const k=b.dataset.ak,v=b.dataset.v;
+  if(k==='site'){if(!shutSite&&!await ask('Tutup website?','Yang belum punya akun aktif tidak bisa lihat jadwal lagi. Bisa dibuka lagi kapan saja.','Ya, tutup','Tidak jadi'))return;
+    if(await akRpc('set_closed',{v:!shutSite},shutSite?'Website dibuka.':'Website ditutup.')){shutSite=!shutSite;renderAkun()}return}
+  if(k==='baru'){akEdit.baru={role:'',rests:[],u:'',p:akPass()};renderAkun();$('#akU').focus();return}
+  if(k==='nobaru'){delete akEdit.baru;renderAkun();return}
+  const id=b.closest('[data-id]').dataset.id,a=id==='baru'?{}:akuns.find(x=>x.id===id);if(!a)return;const ed=akEdit[id];
+  if(k==='edit'){if(ed)delete akEdit[id];else akEdit[id]={role:a.role,rests:[...a.rests]};renderAkun();return}
+  if(k==='copy'){try{await navigator.clipboard.writeText(`${location.origin}\nUsername: ${a.username}\nPassword: ${ed.pass}`);toast('Disalin. Tinggal tempel di WhatsApp.')}catch(x){toast('Tidak bisa menyalin. Catat passwordnya.')}return}
+  if(k==='role'){ed.role=v;renderAkun();return}
+  if(k==='rest'){ed.rests=ed.rests.includes(v)?ed.rests.filter(r=>r!==v):[...ed.rests,v];renderAkun();return}
+  if(k==='save'){if(!ed.role){toast('Pilih jabatannya dulu.');return}if(ed.role!=='full'&&!ed.rests.length){toast('Pilih restorannya dulu.');return}
+    b.disabled=true;const was=a.status;delete akEdit[id];if(!await akRpc('akun_set',{target:id,new_role:ed.role,new_rests:ed.rests,new_status:'active'},was==='pending'?a.username+' sudah di-acc.':'Akun disimpan.')){akEdit[id]=ed;b.disabled=false}}
+  if(k==='off'&&await ask('Matikan akun '+a.username+'?','Akun ini langsung tidak bisa dipakai di semua HP. Bisa dinyalakan lagi.','Ya, matikan','Tidak jadi')){delete akEdit[id];await akRpc('akun_set',{target:id,new_role:a.role,new_rests:a.rests,new_status:'off'},'Akun dimatikan.')}
+  if(k==='del'&&await ask((a.status==='pending'?'Tolak ':'Hapus ')+a.username+'?','Akun ini dihapus. Orangnya bisa daftar lagi.','Ya, hapus','Tidak jadi'))await akRpc('akun_hapus',{target:id},'Akun dihapus.');
+  if(k==='pass'&&await ask('Reset password '+a.username+'?','Password lama tidak berlaku lagi, dan semua HP yang memakai akun ini harus masuk ulang.','Ya, reset','Tidak jadi')){
+    const p=akPass();
+    if(await akRpc('akun_reset',{target:id,new_pass:p},'Password diganti.')){(akEdit[id]=akEdit[id]||{role:a.role,rests:[...a.rests]}).pass=p;renderAkun()}}};
+
+$('#akBox').addEventListener('input',e=>{const n=akEdit.baru;if(!n)return;if(e.target.id==='akU')n.u=e.target.value;if(e.target.id==='akP')n.p=e.target.value});
+$('#akBox').addEventListener('submit',async e=>{e.preventDefault();const n=akEdit.baru,u=n.u.trim().toLowerCase(),b=e.target.querySelector('.red');
+  if(!/^[a-z0-9]{3,20}$/.test(u)){toast('Username 3 sampai 20 huruf atau angka, tanpa spasi.');return}
+  if(n.p.length<8){toast('Password minimal 8 karakter.');return}
+  if(!n.role){toast('Pilih jabatannya dulu.');return}if(n.role!=='full'&&!n.rests.length){toast('Pilih restorannya dulu.');return}
+  b.disabled=true;
+  /* Klien terpisah tanpa simpan sesi, supaya Farhan tidak ikut keluar dari akunnya. */
+  try{const c=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'km-baru'}}),{data,error}=await c.auth.signUp({email:mailOf(u),password:n.p});
+    if(error||!data.session){toast(error&&/exists/.test(error.code||'')?'Username ini sudah dipakai.':'Akun belum bisa dibuat. Coba lagi.');b.disabled=false;return}
+    delete akEdit.baru;if(!await akRpc('akun_set',{target:data.user.id,new_role:n.role,new_rests:n.rests,new_status:'active'},'Akun '+u+' siap dipakai.'))akEdit[data.user.id]={role:n.role,rests:n.rests};else akEdit[data.user.id]={role:n.role,rests:n.rests,pass:n.p};await loadAkun();const el=$(`#akBox [data-id="${data.user.id}"]`);if(el)el.scrollIntoView({block:'center'})}
+  catch(x){toast('Periksa koneksi internet, lalu coba lagi.');b.disabled=false}});
+
 (async()=>{
   SBC=window.supabase&&SB_URL.startsWith('https')?window.supabase.createClient(SB_URL,SB_KEY):null;
   if(!SBC){status('Website belum terhubung ke database.');return}
-  const {data:{session}}=await SBC.auth.getSession();
-  canMgr=!!session;$('#authBtn').textContent=canMgr?'Keluar':'Masuk manajer';
-  if(canMgr){try{const r=await SBC.rpc('is_admin');canSched=r.error?true:!!r.data;adminRpc=!r.error&&r.data===true}catch(e){canSched=true}
-    try{const q=await SBC.rpc('rates_private');payOk=!q.error&&q.data===true}catch(e){}
-    try{const m=await SBC.rpc('my_rests');if(!m.error&&Array.isArray(m.data)&&m.data.length){myRests=m.data.filter(x=>RESTS.some(r=>r.id===x));if(!myRests.length)myRests=null}}catch(e){}
-    if(myRests){canSched=true;if(!myRests.includes(rest))rest=myRests[0];applyRest();drawStRests([rest])}
-    $('#rsub').dataset.role=myRests?'Manager '+visRests().map(r=>r.short).join(', '):canSched?'Manager':'Order & supplier';renderCfg()}
+  const {data:{session}}=await SBC.auth.getSession();signed=!!session;
+  const [m,c]=await Promise.all([signed?SBC.rpc('me'):{data:null},SBC.rpc('site_closed')]);
+  if(m.error||c.error){console.error(m.error||c.error);status('Data belum bisa dijangkau. Periksa koneksi internet, lalu muat ulang.');return}
+  acc=m.data;shutSite=c.data===true;
+  if(acc&&acc.status==='active'){role=acc.role;canMgr=true;if(role==='manager'||role==='staff')myRests=RESTS.map(r=>r.id).filter(r=>(acc.rests||[]).includes(r))}
+  $('#authBtn').textContent=role?'Keluar':'Masuk';
+  setInterval(()=>checkAcc().catch(()=>{}),role?60000:10000);
+  if(!role&&shutSite){$('#authBtn').hidden=true;document.body.classList.add('shut');cfg.name=restOf('kayumanis').name;rest='kayumanis';renderCfg();openLogin();return}
+  if(signed&&!role)openLogin();
+  if(myRests&&!myRests.includes(rest))rest=myRests[0];
+  syncSched();applyRest();drawStRests([rest]);
+  if(role==='owner'){loadAkun();setInterval(()=>{if(document.visibilityState==='visible')loadAkun()},30000)}
+  $('#rsub').dataset.role=role==='manager'?'Manajer '+visRests().map(r=>r.short).join(', '):role==='staff'?'Staf':role?'Full akses':'';renderCfg();
   applyRole();renderSched();
   db=makeDb(SBC);
   const need=new Set(['staff','cfg']);if(canMgr){need.add('sup');need.add('po')}
