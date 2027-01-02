@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kayumanis · Jadwal &amp; Order</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://extiwwsohgzazujyohmb.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1402,6 +1403,8 @@ $('#akBox').addEventListener('submit',async e=>{e.preventDefault();const n=akEdi
   SBC=window.supabase&&SB_URL.startsWith('https')?window.supabase.createClient(SB_URL,SB_KEY):null;
   if(!SBC){status('Website belum terhubung ke database.');return}
   const {data:{session}}=await SBC.auth.getSession();signed=!!session;
+  /* Yang sudah login: data diambil bersamaan dengan cek akun supaya cepat. Database tetap hanya memberi yang boleh dilihat. */
+  const early=signed?makeDb(SBC):null;
   const [m,c]=await Promise.all([signed?SBC.rpc('me'):{data:null},SBC.rpc('site_closed')]);
   if(m.error||c.error){console.error(m.error||c.error);status('Data belum bisa dijangkau. Periksa koneksi internet, lalu muat ulang.');return}
   acc=m.data;shutSite=c.data===true;
@@ -1415,7 +1418,7 @@ $('#akBox').addEventListener('submit',async e=>{e.preventDefault();const n=akEdi
   if(role==='owner'){loadAkun();setInterval(()=>{if(document.visibilityState==='visible')loadAkun()},30000)}
   $('#rsub').dataset.role=role==='manager'?'Manajer '+visRests().map(r=>r.short).join(', '):role==='staff'?'Staf':role?'Full akses':'';renderCfg();
   applyRole();renderSched();
-  db=makeDb(SBC);
+  db=early||makeDb(SBC);
   const need=new Set(['staff','cfg']);if(canMgr){need.add('sup');need.add('po')}
   const timer=setTimeout(()=>{if(need.size)status('Data belum bisa dijangkau. Periksa koneksi internet.')},10000);
   const got=k=>{need.delete(k);if(!need.size){clearTimeout(timer);status('')}};
